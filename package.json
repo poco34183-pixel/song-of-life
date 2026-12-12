@@ -1,0 +1,10 @@
+{
+  "name": "songs-of-life",
+  "version": "1.0.0",
+  "description": "บทเพลงแห่งชีวิต - Offline Dhamma & MP3 Player",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}
