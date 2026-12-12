@@ -1,0 +1,45 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - name: Organize songs and update index.html
+        run: |
+          mkdir -p www/songs
+          mv *.mp3 www/songs/ 2>/dev/null || true
+          node -e '
+            const fs = require("fs");
+            const files = fs.readdirSync("www/songs")
+              .filter(f => f.toLowerCase().endsWith(".mp3"))
+              .sort((a, b) => a.localeCompare(b, "th", { numeric: true }));
+            if (files.length > 0 && fs.existsSync("www/index.html")) {
+              let html = fs.readFileSync("www/index.html", "utf8");
+              const list = files.map(f => ({ name: f.replace(/\.mp3$/i, ""), file: "songs/" + f }));
+              html = html.replace(/const DEFAULT_SONGS = \[[\s\S]*?\];/, "const DEFAULT_SONGS = " + JSON.stringify(list, null, 2) + ";");
+              fs.writeFileSync("www/index.html", html);
+            }
+          '
+      - run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+      - working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: songs-of-life-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
