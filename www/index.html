@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>บทเพลงแห่งชีวิต — จัดทำโดย วัดป่าสักง่า</title>
+  <title>บทเพลงแห่งชีวิต — ธรรมะและบทเพลงเพื่อชีวิต</title>
   <style>
     * {
       box-sizing: border-box;
@@ -11,57 +12,114 @@
       padding: 0;
     }
 
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
       background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
       color: #f8fafc;
-      min-height: 100vh;
+      height: 100dvh;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 16px;
+      padding: 12px;
+      overflow: hidden;
     }
 
     .app-container {
       width: 100%;
       max-width: 460px;
+      height: 100%;
+      max-height: 820px;
       background: rgba(30, 41, 59, 0.85);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 24px;
-      padding: 24px;
-      box-shadow: 0h1ทเพลงเพื่อชีวิตx -12px rgba(0, 0, 0, 0.5);
+      padding: 16px 18px 14px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
       position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 0;
+      }
+      .app-container {
+        max-width: 100%;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: none;
+        padding: 14px 14px 12px;
+      }
+    }
+
+    /* แถบหัวข้อด้านบน พร้อมปุ่มเมนู */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .menu-trigger {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .menu-trigger:hover {
+      background: rgba(255, 255, 255, 0.16);
     }
 
     .header {
       text-align: center;
-      margin-bottom: 18px;
+      flex: 1;
+      padding: 0 8px;
     }
 
     .badge {
       display: inline-block;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: #fbbf24;
       background: rgba(251, 191, 36, 0.12);
       border: 1px solid rgba(251, 191, 36, 0.3);
-      padding: 4px 12px;
+      padding: 3px 10px;
       border-radius: 999px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .header h1 {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: #ffffff;
     }
 
     .header p {
-      font-size: 13px;
+      font-size: 12px;
       color: #94a3b8;
-      margin-top: 4px;
+      margin-top: 2px;
+    }
+
+    .top-spacer {
+      width: 40px;
+      flex-shrink: 0;
     }
 
     /* ส่วนแสดงเพลงที่กำลังเล่น */
@@ -69,15 +127,53 @@
       background: rgba(15, 23, 42, 0.7);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 18px;
-      padding: 20px;
-      margin-bottom: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
       text-align: center;
+      position: relative;
+    }
+
+    .player-quick-actions {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-action-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: none;
+      color: #94a3b8;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .mini-action-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+
+    .mini-action-btn.active-fav {
+      color: #fb7185;
+      background: rgba(251, 113, 133, 0.15);
+    }
+
+    .mini-action-btn.active-bm {
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.15);
     }
 
     .disc {
-      width: 80px;
-      height: 80px;
-      margin: 0 auto 12px;
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 10px;
       border-radius: 50%;
       background: radial-gradient(circle at center, #fbbf24 0%, #d97706 20%, #1e293b 22%, #0f172a 100%);
       border: 3px solid rgba(251, 191, 36, 0.4);
@@ -98,8 +194,8 @@
     }
 
     .disc-hole {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       background: #0f172a;
       border-radius: 50%;
       border: 2px solid #fbbf24;
@@ -118,12 +214,12 @@
     .song-status {
       font-size: 12px;
       color: #94a3b8;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     /* แถบเวลา */
     .progress-wrap {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     input[type="range"] {
@@ -163,15 +259,15 @@
       justify-content: center;
       align-items: center;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .btn-icon {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid transparent;
       color: #f8fafc;
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -216,8 +312,8 @@
     }
 
     .btn-play {
-      width: 56px;
-      height: 56px;
+      width: 54px;
+      height: 54px;
       background: #fbbf24;
       color: #0f172a;
       box-shadow: 0 6px 20px rgba(251, 191, 36, 0.35);
@@ -239,7 +335,7 @@
       flex: 1;
     }
 
-    /* ปุ่มเพิ่มเพลง (เลือกไฟล์ หรือ เลือกทั้งโฟลเดอร์) */
+    /* ปุ่มเพิ่มเพลง */
     .upload-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -253,15 +349,15 @@
       justify-content: center;
       gap: 7px;
       width: 100%;
-      padding: 11px 10px;
+      padding: 10px;
       background: rgba(251, 191, 36, 0.15);
       border: 1.5px dashed rgba(251, 191, 36, 0.5);
-      border-radius: 14px;
+      border-radius: 12px;
       color: #fbbf24;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+      transition: background 0.2s, border-color 0.2s;
     }
 
     .upload-btn.folder-btn {
@@ -286,7 +382,7 @@
       text-align: center;
       font-size: 11px;
       color: #94a3b8;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .hidden-input {
@@ -301,7 +397,7 @@
     /* ช่องค้นหาเพลง */
     .search-wrap {
       position: relative;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .search-icon {
@@ -315,7 +411,7 @@
 
     .search-input {
       width: 100%;
-      padding: 10px 36px 10px 36px;
+      padding: 9px 36px 9px 36px;
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 12px;
@@ -353,14 +449,29 @@
     }
 
     /* รายการเพลง */
+    .top-bar,
+    .player-card,
+    .upload-actions,
+    .upload-hint,
+    .search-wrap,
+    .playlist-header {
+      flex-shrink: 0;
+    }
+
     .playlist-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 13px;
       font-weight: 600;
       color: #cbd5e1;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+    }
+
+    #trackCount {
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .storage-pill {
@@ -371,20 +482,23 @@
       border: 1px solid rgba(52, 211, 153, 0.25);
       padding: 2px 8px;
       border-radius: 999px;
-      margin-left: 8px;
+      margin-left: 6px;
     }
 
     .playlist {
-      max-height: 200px;
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      padding-right: 2px;
     }
 
     .playlist-empty {
       text-align: center;
-      padding: 22px 12px;
+      padding: 20px 12px;
       font-size: 13px;
       color: #64748b;
       background: rgba(15, 23, 42, 0.4);
@@ -444,21 +558,33 @@
       text-overflow: ellipsis;
     }
 
-    .track-tag {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(251, 191, 36, 0.14);
-      color: #fcd34d;
+    .track-fav-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #64748b;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
       flex-shrink: 0;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .track-fav-btn.is-fav {
+      color: #fb7185;
+      background: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.3);
     }
 
     .btn-delete {
       background: rgba(239, 68, 68, 0.1);
       border: 1px solid rgba(239, 68, 68, 0.2);
       color: #fca5a5;
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 10px;
       display: flex;
       align-items: center;
@@ -473,14 +599,26 @@
       color: #ffffff;
     }
 
-    /* แถบแจ้งเตือนเล็กๆ ด้านล่าง */
+    /* แถบแจ้งเตือนลอยด้านล่าง */
     .toast {
-      margin-top: 10px;
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 7px 14px;
+      border-radius: 999px;
       text-align: center;
       font-size: 12px;
       color: #34d399;
-      min-height: 18px;
       opacity: 0;
+      pointer-events: none;
+      z-index: 80;
+      white-space: nowrap;
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: opacity 0.25s ease;
     }
 
@@ -491,17 +629,460 @@
     .toast.warn {
       color: #fbbf24;
     }
+
+    /* =========================================================
+       แถบเมนูด้านข้างแบบปัดขวา (Navigation Drawer)
+       ========================================================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 80%;
+      max-width: 300px;
+      background: #141416;
+      color: #f4f4f5;
+      z-index: 100;
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 8px 0 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .side-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 0 12px;
+    }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      padding: 13px 20px;
+      background: none;
+      border: none;
+      border-left: 4px solid transparent;
+      color: #e4e4e7;
+      font-size: 15px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .drawer-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .drawer-item.active {
+      border-left-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.1);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .drawer-item svg {
+      flex-shrink: 0;
+      color: #e4e4e7;
+    }
+
+    .drawer-item.active svg {
+      color: #f59e0b;
+    }
+
+    .drawer-label {
+      flex: 1;
+    }
+
+    .drawer-count {
+      background: #27272a;
+      color: #d4d4d8;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 6px;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    /* ส่วน PLAYLISTS */
+    .drawer-playlists-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px 8px 20px;
+      margin-top: 6px;
+    }
+
+    .drawer-playlists-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #a1a1aa;
+    }
+
+    .drawer-line {
+      flex: 1;
+      height: 1px;
+      background: #27272a;
+    }
+
+    .drawer-plus-btn {
+      background: #f4f4f5;
+      color: #141416;
+      border: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .drawer-pl-row {
+      display: flex;
+      align-items: center;
+      padding: 4px 14px 4px 20px;
+    }
+
+    .drawer-pl-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: none;
+      border: none;
+      padding: 9px 0;
+      color: #d4d4d8;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .drawer-pl-btn.active {
+      color: #d97706;
+      font-weight: 600;
+    }
+
+    .drawer-pl-del {
+      background: none;
+      border: none;
+      color: #a1a1aa;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+
+    .drawer-pl-del:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    /* แถบล่างสุดของ Drawer (ออก / ตั้งค่า / ข้อมูล) */
+    .drawer-footer {
+      border-top: 1px solid #27272a;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-exit-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: none;
+      border: none;
+      color: #e4e4e7;
+      font-size: 15px;
+      padding: 8px 6px;
+      cursor: pointer;
+    }
+
+    .drawer-footer-icons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawer-icon-btn {
+      background: none;
+      border: none;
+      color: #e4e4e7;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .drawer-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* หน้าต่าง Modal ในแอป (แทน alert/prompt) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 20px;
+      color: #f8fafc;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #fbbf24;
+    }
+
+    .modal-body {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 14px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .modal-option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    .modal-opt-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .modal-opt-btn.selected {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: #fbbf24;
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .modal-btn {
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-btn-cancel {
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+    }
+
+    .modal-btn-ok {
+      background: #fbbf24;
+      color: #0f172a;
+    }
   </style>
 </head>
 <body>
+  <!-- แถบเมนูด้านข้าง (ปัดจากซ้ายไปขวาเพื่อเปิด) -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="side-drawer" id="sideDrawer" aria-label="เมนูหลัก">
+    <div class="drawer-scroll">
+      <button type="button" class="drawer-item" data-view="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+        </svg>
+        <span class="drawer-label">หน้าแรก</span>
+      </button>
+
+      <button type="button" class="drawer-item active" data-view="mySongs">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z"/>
+        </svg>
+        <span class="drawer-label">เพลงของฉัน</span>
+      </button>
+
+      <button type="button" class="drawer-item" id="drawerEqBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/>
+        </svg>
+        <span class="drawer-label">เอฟเฟกต์เสียง</span>
+      </button>
+
+      <button type="button" class="drawer-item" data-view="bookmarks">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+        </svg>
+        <span class="drawer-label">บุ๊กมาร์ก</span>
+        <span class="drawer-count" id="bookmarkCount">0</span>
+      </button>
+
+      <button type="button" class="drawer-item" data-view="favorites">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span class="drawer-label">รายการโปรด</span>
+        <span class="drawer-count" id="favoriteCount">0</span>
+      </button>
+
+      <button type="button" class="drawer-item" data-view="queue">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
+        </svg>
+        <span class="drawer-label">คิว</span>
+      </button>
+
+      <div class="drawer-playlists-bar">
+        <span class="drawer-playlists-title">PLAYLISTS:</span>
+        <span class="drawer-line"></span>
+        <button type="button" class="drawer-plus-btn" id="addPlaylistBtn" title="สร้างเพลย์ลิสต์ใหม่" aria-label="สร้างเพลย์ลิสต์ใหม่">+</button>
+        <span class="drawer-line"></span>
+      </div>
+
+      <div id="drawerPlaylists"></div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="drawer-exit-btn" id="drawerExitBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+        <span>ออก</span>
+      </button>
+
+      <div class="drawer-footer-icons">
+        <button type="button" class="drawer-icon-btn" id="drawerSettingsBtn" title="ตั้งค่า" aria-label="ตั้งค่า">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          </svg>
+        </button>
+
+        <button type="button" class="drawer-icon-btn" id="drawerInfoBtn" title="เกี่ยวกับแอป" aria-label="เกี่ยวกับแอป">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- หน้าต่าง Modal สำหรับตั้งค่า / เอฟเฟกต์เสียง / สร้างเพลย์ลิสต์ / ข้อมูลแอป -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <div class="modal-title" id="modalTitle">หัวข้อ</div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
   <div class="app-container" id="appDropZone">
-    <div class="header">
-      <span class=จัดทำโดย วัดป่าสักง่า</span>
-      <h1>บทเพลงแห่งชีวิต</h1>
-      <p>ฟังธรรมะและบทเพลงแห่งชีวิตได้ทุกที่ทุกเวลา</p>
+    <div class="top-bar">
+      <button type="button" class="menu-trigger" id="menuBtn" title="เปิดเมนูด้านข้าง" aria-label="เปิดเมนูด้านข้าง">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <div class="header">
+        <span class="badge">ธรรมะและบทเพลงเพื่อชีวิต</span>
+        <h1>บทเพลงแห่งชีวิต</h1>
+        <p id="viewSubtitle">ปัดขวาหรือกด ☰ เพื่อเปิดเมนู</p>
+      </div>
+
+      <div class="top-spacer"></div>
     </div>
 
     <div class="player-card">
+      <div class="player-quick-actions">
+        <button type="button" class="mini-action-btn" id="bookmarkNowBtn" title="บุ๊กมาร์กเพลงนี้" aria-label="บุ๊กมาร์กเพลงนี้">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+          </svg>
+        </button>
+        <button type="button" class="mini-action-btn" id="favNowBtn" title="เพิ่มในรายการโปรด" aria-label="เพิ่มในรายการโปรด">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </button>
+      </div>
+
       <div class="disc" id="disc">
         <div class="disc-hole"></div>
       </div>
@@ -580,7 +1161,7 @@
         <span>เลือกทั้งโฟลเดอร์</span>
       </button>
     </div>
-    <div class="upload-hint">ผู้ฟังสามารถเพิ่มเพลงส่วนตัวเพิ่มเติมได้ หรือลากไฟล์มาวาง</div>
+    <div class="upload-hint">เพิ่มเพลงส่วนตัวเพิ่มเติมได้ หรือลากไฟล์มาวาง</div>
 
     <input type="file" id="fileInput" class="hidden-input" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple />
     <input type="file" id="folderInput" class="hidden-input" webkitdirectory directory multiple />
@@ -601,8 +1182,8 @@
 
     <div class="playlist-header">
       <div>
-        <span>รายการธรรมะและบทเพลง</span>
-        <span class="storage-pill" id="storageStatus">คลังในแอปพร้อมใช้งาน</span>
+        <span id="playlistTitle">เพลงของฉัน</span>
+        <span class="storage-pill" id="storageStatus">พร้อมใช้งาน</span>
       </div>
       <span id="trackCount">0 เพลง</span>
     </div>
@@ -613,80 +1194,93 @@
     <div class="toast" id="toast"></div>
   </div>
 
-  <!-- ตัวเล่นเสียงหลักของเบราว์เซอร์ -->
+  <!-- ตัวเล่นเสียงหลัก -->
   <audio id="audioPlayer"></audio>
 
   <script>
-    // =========================================================================
-    // [ส่วนที่เจ้าของแอปแก้ไขได้ง่าย] รายการธรรมะและบทเพลงหลักในโฟลเดอร์ songs/
-    // วิธีใช้: นำไฟล์ MP3 ไปใส่ในโฟลเดอร์ชื่อ "songs" แล้วแก้ชื่อและชื่อไฟล์ด้านล่างนี้
-    // =========================================================================
+    // รายการธรรมะและบทเพลงหลักในโฟลเดอร์ songs/
     const DEFAULT_SONGS = [
-      { name: "01.มุมสงบภายในใจ", file: "songs/01.มุมสงบภายในใจ.mp3" },
-      { name: "02.ปล่อยวางสิ่งที่ไม่จำเป็น", file: "songs/02.ปล่อยวางสิ่งที่ไม่จำเป็น.mp3" },
-      { name: "03.เห็นสิ่งต่างๆตามที่เป็น", file: "songs/03.เห็นสิ่งต่างๆตามที่เป็น.mp3" },
-      { name: "04.หลง", file: "songs/04.หลง.mp3" },
-      { name: "05.คำเตือนมีค่าเสมอ", file: "songs/05.คำเตือนมีค่าเสมอ.mp3" },
-      { name: "06.รักแท้จริง", file: "songs/06.รักแท้จริง.mp3" },
-      { name: "07.กรรมไม่เคยลืมเรา", file: "songs/07.กรรมไม่เคยลืมเรา.mp3" },
-      { name: "08.เส้นทางแห่งความดี", file: "songs/08.เส้นทางแห่งความดี.mp3" },
-      { name: "09.เพื่อนเดินทาง", file: "songs/09.เพื่อนเดินทาง.mp3" },
-      { name: "10.ไม่ถึงร้อยปี", file: "songs/10.ไม่ถึงร้อยปี.mp3" },
-      { name: "11.รู้หน้าไม่รู้ใจ", file: "songs/11.รู้หน้าไม่รู้ใจ.mp3" },
-      { name: "12.ที่สุดคือความตาย", file: "songs/12.ที่สุดคือความตาย.mp3" },
-      { name: "13.หลงอารมณ์", file: "songs/13.หลงอารมณ์.mp3" },
-      { name: "14.โลกธรรม 8", file: "songs/14.โลกธรรม 8.mp3" },
-      { name: "15.อยู่เงียบๆ", file: "songs/15.อยู่เงียบๆ.mp3" },
-      { name: "16.อุ่นรักตักแม่", file: "songs/16.อุ่นรักตักแม่.mp3" },
-      { name: "17.ธรรมอันทำให้งาม", file: "songs/17.ธรรมอันทำให้งาม.mp3" },
-      { name: "18.มิตรแท้จรใจ", file: "songs/18.มิตรแท้จรใจ.mp3" },
-      { name: "19.อริยะทรัพย์", file: "songs/19.อริยะทรัพย์.mp3" },
-      { name: "20.ผู้รู้ไม้ใช่กูรู้", file: "songs/20.ผู้รู้ไม้ใช่กูรู้.mp3" },
-      { name: "21.มนต์ขลังแห่งใจ", file: "songs/21.มนต์ขลังแห่งใจ.mp3" },
-      { name: "22.ทางสายกลาง", file: "songs/22.ทางสายกลาง.mp3" },
-      { name: "23.สังคมวิปริต", file: "songs/23.สังคมวิปริต.mp3" },
-      { name: "24.อดทน", file: "songs/24.อดทน.mp3" },
-      { name: "25.ขัดเกลา", file: "songs/25.ขัดเกลา.mp3" },
-      { name: "26.อย่าทำดีเพื่อถูกใจ", file: "songs/26.อย่าทำดีเพื่อถูกใจ.mp3" },
-      { name: "27.ใจสว่าง", file: "songs/27.ใจสว่าง.mp3" },
-      { name: "28.หยกร้าว", file: "songs/28.หยกร้าว.mp3" },
-      { name: "29.พายุชีวิต", file: "songs/29.พายุชีวิต.mp3" },
-      { name: "30.ระหว่างทาง", file: "songs/30.ระหว่างทาง.mp3" },
-      { name: "31.ฉลากยาใจ", file: "songs/31.ฉลากยาใจ.mp3" },
-      { name: "32.ของดี", file: "songs/32.ของดี.mp3" },
-      { name: "33.แสงธรรมนำทาง", file: "songs/33.แสงธรรมนำทาง.mp3" },
-      { name: "34.เพื่อนทางใจ", file: "songs/34.เพื่อนทางใจ.mp3" },
-      { name: "35.อดทนไว้", file: "songs/35.อดทนไว้.mp3" },
-      { name: "36.ไม่เป็นไร", file: "songs/36.ไม่เป็นไร.mp3" },
-      { name: "37.แม่", file: "songs/37.แม่.mp3" },
-      { name: "38.ช้าแต่ไม่เป็นไร", file: "songs/38.ช้าแต่ไม่เป็นไร.mp3" },
-      { name: "39.ทำนำทาง", file: "songs/39.ทำนำทาง.mp3" },
-      { name: "40.อุ่นใจธรรม", file: "songs/40.อุ่นใจธรรม.mp3" },
-      { name: "41.ทุก", file: "songs/41.ทุก.mp3" },
-      { name: "42.หลงมายา", file: "songs/42.หลงมายา.mp3" },
-      { name: "43.ทางออกจากทุกข์", file: "songs/43.ทางออกจากทุกข์.mp3" },
-      { name: "44.ศีลสมาธิปัญญา", file: "songs/44.ศีลสมาธิปัญญา.mp3" },
-      { name: "45.เกมชีวิต", file: "songs/45.เกมชีวิต.mp3" },
-      { name: "46.การวางใจ", file: "songs/46.การวางใจ.mp3" },
-      { name: "47.ทำแท้อยู่ที่ใจ", file: "songs/47.ทำแท้อยู่ที่ใจ.mp3" },
-      { name: "48.เหมือนดั่งสายลม", file: "songs/48.เหมือนดั่งสายลม.mp3" },
-      { name: "49.เหมือนดั่งสายน้ำ", file: "songs/49.เหมือนดั่งสายน้ำ.mp3" },
-      { name: "50.ผู้รู้ไม่คิด", file: "songs/50.ผู้รู้ไม่คิด.mp3" },
-      { name: "51.สุดท้ายก็ว่างเปล่า", file: "songs/51.สุดท้ายก็ว่างเปล่า.mp3" },
-      { name: "52.คุณความดี", file: "songs/52.คุณความดี.mp3" },
-      { name: "53.รั้ว", file: "songs/53.รั้ว.mp3" },
-      { name: "54.กลับใจ", file: "songs/54.กลับใจ.mp3" },
-      { name: "55.แม่", file: "songs/55.แม่.mp3" }
+      { name: "01.มุมสงบภายในใจ", file: "songs/song01.mp3" },
+      { name: "02.ปล่อยวางสิ่งที่ไม่จำเป็น", file: "songs/song02.mp3" },
+      { name: "03.เห็นสิ่งต่างๆตามที่เป็น", file: "songs/song03.mp3" },
+      { name: "04.หลง", file: "songs/song04.mp3" },
+      { name: "05.คำเตือนมีค่าเสมอ", file: "songs/song05.mp3" },
+      { name: "06.รักแท้จริง", file: "songs/song06.mp3" },
+      { name: "07.กรรมไม่เคยลืมเรา", file: "songs/song07.mp3" },
+      { name: "08.เส้นทางแห่งความดี", file: "songs/song08.mp3" },
+      { name: "09.เพื่อนเดินทาง", file: "songs/song09.mp3" },
+      { name: "10.ไม่ถึงร้อยปี", file: "songs/song10.mp3" },
+      { name: "11.รู้หน้าไม่รู้ใจ", file: "songs/song11.mp3" },
+      { name: "12.ที่สุดคือความตาย", file: "songs/song12.mp3" },
+      { name: "13.หลงอารมณ์", file: "songs/song13.mp3" },
+      { name: "14.โลกธรรม 8", file: "songs/song14.mp3" },
+      { name: "15.อยู่เงียบๆ", file: "songs/song15.mp3" },
+      { name: "16.อุ่นรักตักแม่", file: "songs/song16.mp3" },
+      { name: "17.ธรรมอันทำให้งาม", file: "songs/song17.mp3" },
+      { name: "18.มิตรแท้จรใจ", file: "songs/song18.mp3" },
+      { name: "19.อริยะทรัพย์", file: "songs/song19.mp3" },
+      { name: "20.ผู้รู้ไม้ใช่กูรู้", file: "songs/song20.mp3" },
+      { name: "21.มนต์ขลังแห่งใจ", file: "songs/song21.mp3" },
+      { name: "22.ทางสายกลาง", file: "songs/song22.mp3" },
+      { name: "23.สังคมวิปริต", file: "songs/song23.mp3" },
+      { name: "24.อดทน", file: "songs/song24.mp3" },
+      { name: "25.ขัดเกลา", file: "songs/song25.mp3" },
+      { name: "26.อย่าทำดีเพื่อถูกใจ", file: "songs/song26.mp3" },
+      { name: "27.ใจสว่าง", file: "songs/song27.mp3" },
+      { name: "28.หยกร้าว", file: "songs/song28.mp3" },
+      { name: "29.พายุชีวิต", file: "songs/song29.mp3" },
+      { name: "30.ระหว่างทาง", file: "songs/song30.mp3" },
+      { name: "31.ฉลากยาใจ", file: "songs/song31.mp3" },
+      { name: "32.ของดี", file: "songs/song32.mp3" },
+      { name: "33.แสงธรรมนำทาง", file: "songs/song33.mp3" },
+      { name: "34.เพื่อนทางใจ", file: "songs/song34.mp3" },
+      { name: "35.อดทนไว้", file: "songs/song35.mp3" },
+      { name: "36.ไม่เป็นไร", file: "songs/song36.mp3" },
+      { name: "37.แม่", file: "songs/song37.mp3" },
+      { name: "38.ช้าแต่ไม่เป็นไร", file: "songs/song38.mp3" },
+      { name: "39.ทำนำทาง", file: "songs/song39.mp3" },
+      { name: "40.อุ่นใจธรรม", file: "songs/song40.mp3" },
+      { name: "41.ทุก", file: "songs/song41.mp3" },
+      { name: "42.หลงมายา", file: "songs/song42.mp3" },
+      { name: "43.ทางออกจากทุกข์", file: "songs/song43.mp3" },
+      { name: "44.ศีลสมาธิปัญญา", file: "songs/song44.mp3" },
+      { name: "45.เกมชีวิต", file: "songs/song45.mp3" },
+      { name: "46.การวางใจ", file: "songs/song46.mp3" },
+      { name: "47.ทำแท้อยู่ที่ใจ", file: "songs/song47.mp3" },
+      { name: "48.เหมือนดั่งสายลม", file: "songs/song48.mp3" },
+      { name: "49.เหมือนดั่งสายน้ำ", file: "songs/song49.mp3" },
+      { name: "50.ผู้รู้ไม่คิด", file: "songs/song50.mp3" },
+      { name: "51.สุดท้ายก็ว่างเปล่า", file: "songs/song51.mp3" },
+      { name: "52.คุณความดี", file: "songs/song52.mp3" },
+      { name: "53.รั้ว", file: "songs/song53.mp3" },
+      { name: "54.กลับใจ", file: "songs/song54.mp3" },
+      { name: "55.แม่", file: "songs/song55.mp3" }
     ];
 
-    // 1. เก็บอ้างอิงไปยังส่วนต่างๆ บนหน้าเว็บ
+    // 1. อ้างอิง DOM
     const audio = document.getElementById("audioPlayer");
     const appDropZone = document.getElementById("appDropZone");
+    const menuBtn = document.getElementById("menuBtn");
+    const sideDrawer = document.getElementById("sideDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const drawerPlaylistsEl = document.getElementById("drawerPlaylists");
+    const addPlaylistBtn = document.getElementById("addPlaylistBtn");
+    const favoriteCountEl = document.getElementById("favoriteCount");
+    const bookmarkCountEl = document.getElementById("bookmarkCount");
+    const drawerEqBtn = document.getElementById("drawerEqBtn");
+    const drawerExitBtn = document.getElementById("drawerExitBtn");
+    const drawerSettingsBtn = document.getElementById("drawerSettingsBtn");
+    const drawerInfoBtn = document.getElementById("drawerInfoBtn");
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalActions = document.getElementById("modalActions");
     const uploadBtn = document.getElementById("uploadBtn");
     const folderBtn = document.getElementById("folderBtn");
     const fileInput = document.getElementById("fileInput");
     const folderInput = document.getElementById("folderInput");
     const playlistEl = document.getElementById("playlist");
+    const playlistTitleEl = document.getElementById("playlistTitle");
     const trackCountEl = document.getElementById("trackCount");
     const storageStatusEl = document.getElementById("storageStatus");
     const songTitleEl = document.getElementById("songTitle");
@@ -705,16 +1299,49 @@
     const volumeBar = document.getElementById("volumeBar");
     const searchInput = document.getElementById("searchInput");
     const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const favNowBtn = document.getElementById("favNowBtn");
+    const bookmarkNowBtn = document.getElementById("bookmarkNowBtn");
     const toastEl = document.getElementById("toast");
 
-    // 2. ตัวแปรเก็บรายการเพลง สถานะโหมดเล่น และการค้นหา
+    // 2. สถานะของแอป
     let tracks = [];
     let currentIndex = -1;
     let isShuffle = false;
-    let repeatMode = "off"; // "off" | "all" | "one"
+    let repeatMode = "off";
     let searchQuery = "";
+    let activeView = "mySongs"; // "home" | "mySongs" | "bookmarks" | "favorites" | "queue" | "playlist:<name>"
+    let activePlaylist = "Default";
+    let playbackRate = 1.0;
+    let sleepTimerId = null;
+    let sleepMinutes = 0;
     let db = null;
     let toastTimer = null;
+
+    // โหลดข้อมูล Favorites, Bookmarks และ Playlists จาก localStorage
+    let favoriteIds = [];
+    let bookmarks = []; // [{ id, time }]
+    let customPlaylists = ["Default"];
+
+    function loadPrefs() {
+      try {
+        favoriteIds = JSON.parse(localStorage.getItem("sol_favs") || "[]");
+        bookmarks = JSON.parse(localStorage.getItem("sol_bookmarks") || "[]");
+        const savedPl = JSON.parse(localStorage.getItem("sol_playlists") || '["Default"]');
+        customPlaylists = Array.isArray(savedPl) && savedPl.length > 0 ? savedPl : ["Default"];
+      } catch (e) {
+        favoriteIds = [];
+        bookmarks = [];
+        customPlaylists = ["Default"];
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem("sol_favs", JSON.stringify(favoriteIds));
+        localStorage.setItem("sol_bookmarks", JSON.stringify(bookmarks));
+        localStorage.setItem("sol_playlists", JSON.stringify(customPlaylists));
+      } catch (e) {}
+    }
 
     const DB_NAME = "SongsOfLifeDB";
     const DB_VERSION = 1;
@@ -728,15 +1355,252 @@
       if (!persist) {
         toastTimer = setTimeout(() => {
           toastEl.classList.remove("show");
-        }, 3400);
+        }, 3200);
       }
     }
 
-    // 3. จัดการฐานข้อมูล IndexedDB ในเบราว์เซอร์ (สำหรับเพลงที่ผู้ฟังเพิ่มเอง)
+    // 3. เปิด-ปิดแถบเมนูด้านข้าง + ท่าทางปัดขวา/ปัดซ้าย
+    function openDrawer() {
+      sideDrawer.classList.add("open");
+      drawerBackdrop.classList.add("open");
+    }
+
+    function closeDrawer() {
+      sideDrawer.classList.remove("open");
+      drawerBackdrop.classList.remove("open");
+    }
+
+    menuBtn.addEventListener("click", openDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let ignoreSwipe = false;
+
+    document.addEventListener("touchstart", (e) => {
+      if (e.target && e.target.tagName === "INPUT") {
+        ignoreSwipe = true;
+        return;
+      }
+      ignoreSwipe = false;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener("touchend", (e) => {
+      if (ignoreSwipe || !e.changedTouches || !e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx > 0) openDrawer();
+        else closeDrawer();
+      }
+    }, { passive: true });
+
+    // อัปเดตตัวเลขและรายการเพลย์ลิสต์ใน Drawer
+    function updateDrawerUI() {
+      favoriteCountEl.textContent = favoriteIds.length;
+      bookmarkCountEl.textContent = bookmarks.length;
+
+      document.querySelectorAll(".drawer-item[data-view]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === activeView);
+      });
+
+      drawerPlaylistsEl.innerHTML = "";
+      customPlaylists.forEach((plName) => {
+        const row = document.createElement("div");
+        row.className = "drawer-pl-row";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isCurrent = activeView === `playlist:${plName}`;
+        btn.className = "drawer-pl-btn" + (isCurrent || (activeView === "mySongs" && plName === "Default") ? " active" : "");
+        btn.innerHTML = `
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/>
+          </svg>
+          <span></span>
+        `;
+        btn.querySelector("span").textContent = plName;
+        btn.addEventListener("click", () => {
+          activePlaylist = plName;
+          activeView = `playlist:${plName}`;
+          playlistTitleEl.textContent = `เพลย์ลิสต์: ${plName}`;
+          updateDrawerUI();
+          renderPlaylist();
+          closeDrawer();
+        });
+        row.appendChild(btn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "drawer-pl-del";
+        delBtn.title = `ลบเพลย์ลิสต์ ${plName}`;
+        delBtn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        `;
+        delBtn.addEventListener("click", () => {
+          if (plName === "Default") {
+            showToast("เพลย์ลิสต์ Default เป็นรายการหลัก ไม่สามารถลบได้", true);
+            return;
+          }
+          customPlaylists = customPlaylists.filter((p) => p !== plName);
+          if (activeView === `playlist:${plName}`) {
+            activeView = "mySongs";
+            playlistTitleEl.textContent = "เพลงของฉัน";
+          }
+          savePrefs();
+          updateDrawerUI();
+          renderPlaylist();
+          showToast(`ลบเพลย์ลิสต์ "${plName}" แล้ว`);
+        });
+        row.appendChild(delBtn);
+
+        drawerPlaylistsEl.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll(".drawer-item[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeView = btn.dataset.view;
+        const titles = {
+          home: "หน้าแรก (ทั้งหมด)",
+          mySongs: "เพลงของฉัน",
+          bookmarks: "บุ๊กมาร์ก",
+          favorites: "รายการโปรด",
+          queue: "คิวที่กำลังจะเล่น"
+        };
+        playlistTitleEl.textContent = titles[activeView] || "รายการเพลง";
+        updateDrawerUI();
+        renderPlaylist();
+        closeDrawer();
+      });
+    });
+
+    // Modal Helper
+    function closeModal() {
+      modalOverlay.classList.remove("open");
+    }
+
+    modalOverlay.addEventListener("click", (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    addPlaylistBtn.addEventListener("click", () => {
+      closeDrawer();
+      modalTitle.textContent = "สร้างเพลย์ลิสต์ใหม่";
+      modalBody.innerHTML = `<input type="text" id="newPlInput" class="modal-input" placeholder="เช่น ธรรมะก่อนนอน, เพลงกำลังใจ..." />`;
+      modalActions.innerHTML = `
+        <button type="button" class="modal-btn modal-btn-cancel" id="mCancel">ยกเลิก</button>
+        <button type="button" class="modal-btn modal-btn-ok" id="mSave">สร้าง</button>
+      `;
+      modalOverlay.classList.add("open");
+      const input = document.getElementById("newPlInput");
+      input.focus();
+      document.getElementById("mCancel").addEventListener("click", closeModal);
+      document.getElementById("mSave").addEventListener("click", () => {
+        const name = input.value.trim();
+        if (!name) return;
+        if (!customPlaylists.includes(name)) {
+          customPlaylists.push(name);
+          savePrefs();
+          updateDrawerUI();
+          showToast(`สร้างเพลย์ลิสต์ "${name}" แล้ว`);
+        }
+        closeModal();
+      });
+    });
+
+    drawerEqBtn.addEventListener("click", () => {
+      closeDrawer();
+      modalTitle.textContent = "เอฟเฟกต์เสียงและความเร็ว";
+      modalBody.innerHTML = `
+        <div>เลือกความเร็วการเล่นเสียง (เหมาะสำหรับฟังธรรมะ):</div>
+        <div class="modal-option-grid" id="speedGrid">
+          <button type="button" class="modal-opt-btn ${playbackRate === 0.85 ? "selected" : ""}" data-rate="0.85">0.85x ช้าลง</button>
+          <button type="button" class="modal-opt-btn ${playbackRate === 1 ? "selected" : ""}" data-rate="1">1.0x ปกติ</button>
+          <button type="button" class="modal-opt-btn ${playbackRate === 1.25 ? "selected" : ""}" data-rate="1.25">1.25x เร็วขึ้น</button>
+        </div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ตกลง</button>`;
+      modalOverlay.classList.add("open");
+
+      document.querySelectorAll("#speedGrid .modal-opt-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          playbackRate = parseFloat(b.dataset.rate);
+          audio.playbackRate = playbackRate;
+          document.querySelectorAll("#speedGrid .modal-opt-btn").forEach((x) => x.classList.remove("selected"));
+          b.classList.add("selected");
+          showToast(`ตั้งความเร็วเสียงเป็น ${playbackRate}x`);
+        });
+      });
+      document.getElementById("mClose").addEventListener("click", closeModal);
+    });
+
+    drawerSettingsBtn.addEventListener("click", () => {
+      closeDrawer();
+      modalTitle.textContent = "ตั้งค่าเวลาปิดอัตโนมัติ";
+      modalBody.innerHTML = `
+        <div>ตั้งเวลาหยุดเล่นเพลงอัตโนมัติ (Sleep Timer):</div>
+        <div class="modal-option-grid" id="sleepGrid">
+          <button type="button" class="modal-opt-btn ${sleepMinutes === 0 ? "selected" : ""}" data-min="0">ปิด</button>
+          <button type="button" class="modal-opt-btn ${sleepMinutes === 15 ? "selected" : ""}" data-min="15">15 นาที</button>
+          <button type="button" class="modal-opt-btn ${sleepMinutes === 30 ? "selected" : ""}" data-min="30">30 นาที</button>
+        </div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ตกลง</button>`;
+      modalOverlay.classList.add("open");
+
+      document.querySelectorAll("#sleepGrid .modal-opt-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          sleepMinutes = parseInt(b.dataset.min, 10);
+          if (sleepTimerId) clearTimeout(sleepTimerId);
+          if (sleepMinutes > 0) {
+            sleepTimerId = setTimeout(() => {
+              audio.pause();
+              updatePlayState(false);
+              sleepMinutes = 0;
+              showToast("ครบเวลาตั้งปิดอัตโนมัติแล้ว");
+            }, sleepMinutes * 60000);
+            showToast(`ตั้งเวลาหยุดเล่นใน ${sleepMinutes} นาที`);
+          } else {
+            showToast("ปิดตัวตั้งเวลาแล้ว");
+          }
+          document.querySelectorAll("#sleepGrid .modal-opt-btn").forEach((x) => x.classList.remove("selected"));
+          b.classList.add("selected");
+        });
+      });
+      document.getElementById("mClose").addEventListener("click", closeModal);
+    });
+
+    drawerInfoBtn.addEventListener("click", () => {
+      closeDrawer();
+      modalTitle.textContent = "เกี่ยวกับ บทเพลงแห่งชีวิต";
+      modalBody.innerHTML = `
+        แอปฟังธรรมะและบทเพลงเพื่อชีวิตแบบออฟไลน์ 100%<br/>
+        • บรรจุธรรมะและบทเพลงหลัก 55 บทเพลง<br/>
+        • รองรับการปัดขวาเพื่อเปิดเมนู, บุ๊กมาร์ก, รายการโปรด และเพิ่มไฟล์ MP3 ส่วนตัวได้
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ปิด</button>`;
+      modalOverlay.classList.add("open");
+      document.getElementById("mClose").addEventListener("click", closeModal);
+    });
+
+    drawerExitBtn.addEventListener("click", () => {
+      audio.pause();
+      updatePlayState(false);
+      closeDrawer();
+      showToast("หยุดเล่นเพลงแล้ว");
+    });
+
+    // 4. ฐานข้อมูล IndexedDB
     function openDatabase() {
       return new Promise((resolve, reject) => {
         if (!("indexedDB" in window)) {
-          reject(new Error("เบราว์เซอร์ไม่รองรับ IndexedDB"));
+          reject(new Error("ไม่รองรับ IndexedDB"));
           return;
         }
         const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -752,94 +1616,51 @@
     }
 
     async function saveTrackToDB(name, file) {
-      if (!db) {
-        return { id: Date.now() + Math.random(), persisted: false };
-      }
+      if (!db) return { id: Date.now() + Math.random(), persisted: false };
       const buffer = await file.arrayBuffer();
       const mimeType = file.type || "audio/mpeg";
-
       return new Promise((resolve, reject) => {
         let settled = false;
         const timer = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            reject(new Error("บันทึกช้าเกินกำหนด"));
-          }
+          if (!settled) { settled = true; reject(new Error("timeout")); }
         }, 4000);
-
         try {
           const tx = db.transaction(STORE_NAME, "readwrite");
           const store = tx.objectStore(STORE_NAME);
           const req = store.add({ name, type: mimeType, buffer, addedAt: Date.now() });
-
-          req.onsuccess = () => {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              resolve({ id: req.result, persisted: true });
-            }
-          };
-          req.onerror = () => {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              reject(req.error);
-            }
-          };
-          tx.onabort = () => {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              reject(tx.error || new Error("Transaction aborted"));
-            }
-          };
+          req.onsuccess = () => { if (!settled) { settled = true; clearTimeout(timer); resolve({ id: req.result, persisted: true }); } };
+          req.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
+          tx.onabort = () => { if (!settled) { settled = true; clearTimeout(timer); reject(new Error("abort")); } };
         } catch (err) {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timer);
-            reject(err);
-          }
+          if (!settled) { settled = true; clearTimeout(timer); reject(err); }
         }
       });
     }
 
     function loadAllTracksFromDB() {
       return new Promise((resolve, reject) => {
-        if (!db) {
-          resolve([]);
-          return;
-        }
+        if (!db) { resolve([]); return; }
         try {
           const tx = db.transaction(STORE_NAME, "readonly");
-          const store = tx.objectStore(STORE_NAME);
-          const req = store.getAll();
+          const req = tx.objectStore(STORE_NAME).getAll();
           req.onsuccess = () => resolve(req.result || []);
           req.onerror = () => reject(req.error);
-        } catch (err) {
-          reject(err);
-        }
+        } catch (err) { reject(err); }
       });
     }
 
     function deleteTrackFromDB(id) {
       return new Promise((resolve, reject) => {
-        if (!db) {
-          resolve();
-          return;
-        }
+        if (!db) { resolve(); return; }
         try {
           const tx = db.transaction(STORE_NAME, "readwrite");
-          const store = tx.objectStore(STORE_NAME);
-          const req = store.delete(id);
+          const req = tx.objectStore(STORE_NAME).delete(id);
           req.onsuccess = () => resolve();
           req.onerror = () => reject(req.error);
-        } catch (err) {
-          reject(err);
-        }
+        } catch (err) { reject(err); }
       });
     }
 
-    // ฟังก์ชันแปลงวินาทีเป็น นาที:วินาที เช่น 125 -> "2:05"
     function formatTime(sec) {
       if (!isFinite(sec) || sec < 0) return "0:00";
       const mins = Math.floor(sec / 60);
@@ -847,7 +1668,17 @@
       return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
     }
 
-    // ฟังก์ชันเปลี่ยนไอคอนปุ่ม Play / Pause
+    function updateNowPlayingBadges() {
+      const current = tracks[currentIndex];
+      if (!current) {
+        favNowBtn.classList.remove("active-fav");
+        bookmarkNowBtn.classList.remove("active-bm");
+        return;
+      }
+      favNowBtn.classList.toggle("active-fav", favoriteIds.includes(current.id));
+      bookmarkNowBtn.classList.toggle("active-bm", bookmarks.some((b) => b.id === current.id));
+    }
+
     function updatePlayState(isPlaying) {
       if (isPlaying) {
         discEl.classList.add("playing");
@@ -864,26 +1695,60 @@
       }
     }
 
-    // ฟังก์ชันแสดงรายการเพลงบนหน้าจอ (รองรับการกรองตามคำค้นหา)
+    function toggleFavorite(trackId) {
+      if (favoriteIds.includes(trackId)) {
+        favoriteIds = favoriteIds.filter((id) => id !== trackId);
+        showToast("นำออกจากรายการโปรดแล้ว");
+      } else {
+        favoriteIds.push(trackId);
+        showToast("เพิ่มในรายการโปรดแล้ว");
+      }
+      savePrefs();
+      updateDrawerUI();
+      updateNowPlayingBadges();
+      renderPlaylist();
+    }
+
+    favNowBtn.addEventListener("click", () => {
+      if (currentIndex < 0 || !tracks[currentIndex]) return;
+      toggleFavorite(tracks[currentIndex].id);
+    });
+
+    bookmarkNowBtn.addEventListener("click", () => {
+      if (currentIndex < 0 || !tracks[currentIndex]) return;
+      const track = tracks[currentIndex];
+      const existing = bookmarks.findIndex((b) => b.id === track.id);
+      if (existing >= 0) {
+        bookmarks.splice(existing, 1);
+        showToast("ลบบุ๊กมาร์กเพลงนี้แล้ว");
+      } else {
+        bookmarks.push({ id: track.id, time: Math.floor(audio.currentTime || 0) });
+        showToast(`บุ๊กมาร์ก "${track.name}" ไว้ที่ ${formatTime(audio.currentTime || 0)}`);
+      }
+      savePrefs();
+      updateDrawerUI();
+      updateNowPlayingBadges();
+      if (activeView === "bookmarks") renderPlaylist();
+    });
+
+    // 5. แสดงรายการเพลงตามมุมมองและคำค้นหา
     function renderPlaylist() {
       const q = searchQuery.trim().toLowerCase();
-      const filtered = tracks
-        .map((track, originalIndex) => ({ track, originalIndex }))
-        .filter(({ track }) => track.name.toLowerCase().includes(q));
+      let list = tracks.map((track, originalIndex) => ({ track, originalIndex }));
 
-      if (q) {
-        trackCountEl.textContent = `พบ ${filtered.length} / ${tracks.length} เพลง`;
-      } else {
-        trackCountEl.textContent = `${tracks.length} เพลง`;
+      if (activeView === "favorites") {
+        list = list.filter(({ track }) => favoriteIds.includes(track.id));
+      } else if (activeView === "bookmarks") {
+        list = list.filter(({ track }) => bookmarks.some((b) => b.id === track.id));
+      } else if (activeView === "queue" && currentIndex >= 0) {
+        list = [...list.slice(currentIndex), ...list.slice(0, currentIndex)];
       }
 
-      if (tracks.length === 0) {
-        playlistEl.innerHTML = '<div class="playlist-empty">ยังไม่มีเพลงในคลัง ลองกดปุ่มเลือกไฟล์หรือเลือกทั้งโฟลเดอร์ด้านบนได้เลยครับ</div>';
-        return;
-      }
+      const filtered = list.filter(({ track }) => track.name.toLowerCase().includes(q));
+      trackCountEl.textContent = q ? `พบ ${filtered.length} / ${list.length} เพลง` : `${list.length} เพลง`;
 
       if (filtered.length === 0) {
-        playlistEl.innerHTML = '<div class="playlist-empty">ไม่พบเพลงที่ตรงกับคำค้นหา</div>';
+        playlistEl.innerHTML = '<div class="playlist-empty">ยังไม่มีรายการเพลงในหมวดนี้</div>';
         return;
       }
 
@@ -898,27 +1763,33 @@
         btn.innerHTML = `
           <span class="track-num">${originalIndex === currentIndex ? "▶" : originalIndex + 1}</span>
           <span class="track-name"></span>
-          ${track.isBuiltIn ? '<span class="track-tag">คลังหลัก</span>' : ""}
         `;
         btn.querySelector(".track-name").textContent = track.name;
-        btn.addEventListener("click", () => loadAndPlay(originalIndex));
+        btn.addEventListener("click", () => {
+          const bm = bookmarks.find((b) => b.id === track.id);
+          loadAndPlay(originalIndex, activeView === "bookmarks" && bm ? bm.time : 0);
+        });
+
+        const favBtn = document.createElement("button");
+        favBtn.type = "button";
+        const isFav = favoriteIds.includes(track.id);
+        favBtn.className = "track-fav-btn" + (isFav ? " is-fav" : "");
+        favBtn.title = "รายการโปรด";
+        favBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+        favBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleFavorite(track.id);
+        });
 
         row.appendChild(btn);
+        row.appendChild(favBtn);
 
-        // เฉพาะเพลงที่ผู้ฟังเพิ่มเองจึงจะมีปุ่มลบ
         if (!track.isBuiltIn) {
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "btn-delete";
-          delBtn.title = "ลบเพลงนี้ออกจากคลัง";
-          delBtn.setAttribute("aria-label", `ลบเพลง ${track.name}`);
-          delBtn.innerHTML = `
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="3 6 5 6 21 6"/>
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-              <path d="M10 11v6M14 11v6"/>
-            </svg>
-          `;
+          delBtn.title = "ลบเพลง";
+          delBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`;
           delBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             removeTrack(originalIndex);
@@ -930,72 +1801,56 @@
       });
     }
 
-    // ฟังก์ชันโหลดและเล่นเพลงตามลำดับที่เลือก
-    function loadAndPlay(index) {
+    function loadAndPlay(index, startTime = 0) {
       if (index < 0 || index >= tracks.length) return;
       currentIndex = index;
       const track = tracks[currentIndex];
       audio.src = track.isBuiltIn ? encodeURI(track.url) : track.url;
+      audio.playbackRate = playbackRate;
       songTitleEl.textContent = track.name;
       audio.play().then(() => {
+        if (startTime > 0 && isFinite(startTime)) {
+          audio.currentTime = startTime;
+        }
         updatePlayState(true);
       }).catch(() => {
         updatePlayState(false);
       });
+      updateNowPlayingBadges();
       renderPlaylist();
     }
 
-    // ฟังก์ชันสุ่ม index เพลงถัดไป (ไม่ซ้ำเพลงเดิมถ้ามี 2 เพลงขึ้นไป)
     function getRandomIndex() {
       if (tracks.length <= 1) return 0;
       let next;
-      do {
-        next = Math.floor(Math.random() * tracks.length);
-      } while (next === currentIndex);
+      do { next = Math.floor(Math.random() * tracks.length); } while (next === currentIndex);
       return next;
     }
 
-    // ฟังก์ชันเล่นเพลงถัดไป (คำนึงถึงโหมดสุ่มและเล่นซ้ำ)
     function playNextTrack(fromEnded = false) {
       if (tracks.length === 0) return;
-
       if (fromEnded && repeatMode === "one") {
         audio.currentTime = 0;
         audio.play();
         updatePlayState(true);
         return;
       }
-
-      if (isShuffle) {
-        loadAndPlay(getRandomIndex());
-        return;
-      }
-
+      if (isShuffle) { loadAndPlay(getRandomIndex()); return; }
       const isLastTrack = currentIndex === tracks.length - 1;
       if (fromEnded && isLastTrack && repeatMode === "off") {
         updatePlayState(false);
         songStatusEl.textContent = "เล่นจบรายการแล้ว";
         return;
       }
-
-      const nextIndex = (currentIndex + 1) % tracks.length;
-      loadAndPlay(nextIndex);
+      loadAndPlay((currentIndex + 1) % tracks.length);
     }
 
-    // ฟังก์ชันลบเพลงออกจากคลังและหน้าจอ
     async function removeTrack(index) {
       const target = tracks[index];
       if (!target || target.isBuiltIn) return;
-
-      try {
-        await deleteTrackFromDB(target.id);
-      } catch (err) {
-        // ข้ามหากฐานข้อมูลมีปัญหา
-      }
-
+      try { await deleteTrackFromDB(target.id); } catch (err) {}
       URL.revokeObjectURL(target.url);
       tracks.splice(index, 1);
-
       if (index === currentIndex) {
         audio.pause();
         audio.removeAttribute("src");
@@ -1009,17 +1864,14 @@
       } else if (index < currentIndex) {
         currentIndex -= 1;
       }
-
+      updateNowPlayingBadges();
       renderPlaylist();
       showToast(`ลบ "${target.name}" ออกจากคลังแล้ว`);
     }
 
-    // ฟังก์ชันนำเข้าไฟล์เพลง (ใช้ร่วมกันทั้งเลือกไฟล์ เลือกทั้งโฟลเดอร์ และการลากวาง)
     async function handleFiles(fileList) {
       const files = Array.from(fileList || [])
-        .filter((file) => {
-          return file.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(file.name);
-        })
+        .filter((f) => f.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(f.name))
         .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }));
 
       if (files.length === 0) {
@@ -1034,42 +1886,26 @@
         const file = files[i];
         const cleanName = file.name.replace(/\.[^/.]+$/, "");
         const objectUrl = URL.createObjectURL(file);
-
         showToast(`กำลังนำเข้าเพลง ${i + 1} / ${files.length}...`, false, true);
-
         try {
           const result = await saveTrackToDB(cleanName, file);
-          tracks.push({
-            id: result.id,
-            name: cleanName,
-            url: objectUrl,
-            isBuiltIn: false
-          });
+          tracks.push({ id: result.id, name: cleanName, url: objectUrl, isBuiltIn: false });
           if (result.persisted) persistedCount++;
         } catch (err) {
-          tracks.push({
-            id: Date.now() + Math.random(),
-            name: cleanName,
-            url: objectUrl,
-            isBuiltIn: false
-          });
+          tracks.push({ id: Date.now() + Math.random(), name: cleanName, url: objectUrl, isBuiltIn: false });
         }
       }
 
       renderPlaylist();
-
-      if (persistedCount === files.length) {
-        showToast(`บันทึก ${files.length} เพลงลงในแอปเรียบร้อย`);
-      } else {
-        showToast(`เพิ่ม ${files.length} เพลงเข้าเพลย์ลิสต์แล้ว (โหมดชั่วคราว)`, true);
-      }
+      showToast(persistedCount === files.length
+        ? `บันทึก ${files.length} เพลงลงในแอปเรียบร้อย`
+        : `เพิ่ม ${files.length} เพลงเข้าเพลย์ลิสต์แล้ว`, persistedCount !== files.length);
 
       if (currentIndex === -1 && tracks.length > firstNewIndex) {
         loadAndPlay(firstNewIndex);
       }
     }
 
-    // ฟังก์ชันอ่านไฟล์ทั้งหมดภายในโฟลเดอร์ที่ลากมาวาง
     function readEntryFiles(entry) {
       return new Promise((resolve) => {
         if (entry.isFile) {
@@ -1095,49 +1931,29 @@
       });
     }
 
-    // 4. กดปุ่มเลือกไฟล์ หรือ เลือกทั้งโฟลเดอร์ + รองรับการลากวาง
-    uploadBtn.addEventListener("click", () => {
-      fileInput.click();
-    });
+    uploadBtn.addEventListener("click", () => fileInput.click());
+    folderBtn.addEventListener("click", () => folderInput.click());
+    fileInput.addEventListener("change", async (e) => { await handleFiles(e.target.files); fileInput.value = ""; });
+    folderInput.addEventListener("change", async (e) => { await handleFiles(e.target.files); folderInput.value = ""; });
 
-    folderBtn.addEventListener("click", () => {
-      folderInput.click();
-    });
-
-    fileInput.addEventListener("change", async (event) => {
-      await handleFiles(event.target.files);
-      fileInput.value = "";
-    });
-
-    folderInput.addEventListener("change", async (event) => {
-      await handleFiles(event.target.files);
-      folderInput.value = "";
-    });
-
-    ["dragenter", "dragover"].forEach((evtName) => {
-      appDropZone.addEventListener(evtName, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        uploadBtn.classList.add("drag-over");
-        folderBtn.classList.add("drag-over");
+    ["dragenter", "dragover"].forEach((evt) => {
+      appDropZone.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        uploadBtn.classList.add("drag-over"); folderBtn.classList.add("drag-over");
       });
     });
 
-    ["dragleave", "drop"].forEach((evtName) => {
-      appDropZone.addEventListener(evtName, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        uploadBtn.classList.remove("drag-over");
-        folderBtn.classList.remove("drag-over");
+    ["dragleave", "drop"].forEach((evt) => {
+      appDropZone.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        uploadBtn.classList.remove("drag-over"); folderBtn.classList.remove("drag-over");
       });
     });
 
     appDropZone.addEventListener("drop", async (e) => {
       const items = e.dataTransfer && e.dataTransfer.items;
       if (items && items.length > 0 && typeof items[0].webkitGetAsEntry === "function") {
-        const entries = Array.from(items)
-          .map((item) => item.webkitGetAsEntry())
-          .filter(Boolean);
+        const entries = Array.from(items).map((item) => item.webkitGetAsEntry()).filter(Boolean);
         const fileGroups = await Promise.all(entries.map(readEntryFiles));
         await handleFiles(fileGroups.flat());
       } else if (e.dataTransfer && e.dataTransfer.files) {
@@ -1145,68 +1961,46 @@
       }
     });
 
-    // 5. ปุ่มควบคุมการเล่น
     playBtn.addEventListener("click", () => {
       if (tracks.length === 0) return;
-      if (currentIndex === -1) {
-        loadAndPlay(0);
-        return;
-      }
-      if (audio.paused) {
-        audio.play();
-        updatePlayState(true);
-      } else {
-        audio.pause();
-        updatePlayState(false);
-      }
+      if (currentIndex === -1) { loadAndPlay(0); return; }
+      if (audio.paused) { audio.play(); updatePlayState(true); }
+      else { audio.pause(); updatePlayState(false); }
     });
 
     prevBtn.addEventListener("click", () => {
       if (tracks.length === 0) return;
-      if (isShuffle) {
-        loadAndPlay(getRandomIndex());
-        return;
-      }
-      const prevIndex = (currentIndex - 1 + tracks.length) % tracks.length;
-      loadAndPlay(prevIndex);
+      if (isShuffle) { loadAndPlay(getRandomIndex()); return; }
+      loadAndPlay((currentIndex - 1 + tracks.length) % tracks.length);
     });
 
-    nextBtn.addEventListener("click", () => {
-      playNextTrack(false);
-    });
+    nextBtn.addEventListener("click", () => playNextTrack(false));
 
-    // ปุ่มสุ่มเพลง (Shuffle)
     shuffleBtn.addEventListener("click", () => {
       isShuffle = !isShuffle;
       shuffleBtn.classList.toggle("mode-active", isShuffle);
-      shuffleBtn.title = isShuffle ? "สุ่มเพลง (เปิด)" : "สุ่มเพลง (ปิด)";
       showToast(isShuffle ? "เปิดโหมดสุ่มเพลงแล้ว" : "ปิดโหมดสุ่มเพลงแล้ว");
     });
 
-    // ปุ่มเล่นซ้ำ (วน 3 สถานะ: off -> all -> one)
     repeatBtn.addEventListener("click", () => {
       if (repeatMode === "off") {
         repeatMode = "all";
         repeatBtn.classList.add("mode-active");
         repeatBadge.classList.remove("show");
-        repeatBtn.title = "เล่นซ้ำทั้งรายการ";
         showToast("เล่นซ้ำทั้งรายการ");
       } else if (repeatMode === "all") {
         repeatMode = "one";
         repeatBtn.classList.add("mode-active");
         repeatBadge.classList.add("show");
-        repeatBtn.title = "เล่นซ้ำเพลงเดียว";
         showToast("เล่นซ้ำเพลงเดียว");
       } else {
         repeatMode = "off";
         repeatBtn.classList.remove("mode-active");
         repeatBadge.classList.remove("show");
-        repeatBtn.title = "เล่นซ้ำ (ปิด)";
         showToast("ปิดโหมดเล่นซ้ำแล้ว");
       }
     });
 
-    // 6. ช่องค้นหาเพลงแบบเรียลไทม์
     searchInput.addEventListener("input", () => {
       searchQuery = searchInput.value;
       clearSearchBtn.classList.toggle("show", searchQuery.length > 0);
@@ -1221,19 +2015,17 @@
       searchInput.focus();
     });
 
-    // 7. อัปเดตแถบเวลาและเสียง + จัดการกรณีไฟล์ใน songs/ ยังไม่ถูกวาง
     audio.addEventListener("timeupdate", () => {
       if (!audio.duration) return;
-      const percent = (audio.currentTime / audio.duration) * 100;
-      progressBar.value = percent;
+      progressBar.value = (audio.currentTime / audio.duration) * 100;
       currentTimeEl.textContent = formatTime(audio.currentTime);
       durationTimeEl.textContent = formatTime(audio.duration);
     });
 
     audio.addEventListener("error", () => {
       updatePlayState(false);
-      songStatusEl.textContent = "ไม่พบไฟล์เสียง (กรุณาวางไฟล์ MP3 ในโฟลเดอร์ songs/)";
-      showToast("ยังไม่มีไฟล์ MP3 นี้ในโฟลเดอร์ songs/", true);
+      songStatusEl.textContent = "ไม่พบไฟล์เสียงในโฟลเดอร์ songs/";
+      showToast("ไม่พบไฟล์ MP3 นี้ในโฟลเดอร์ songs/", true);
     });
 
     progressBar.addEventListener("input", () => {
@@ -1241,16 +2033,11 @@
       audio.currentTime = (progressBar.value / 100) * audio.duration;
     });
 
-    volumeBar.addEventListener("input", () => {
-      audio.volume = volumeBar.value;
-    });
+    volumeBar.addEventListener("input", () => { audio.volume = volumeBar.value; });
+    audio.addEventListener("ended", () => playNextTrack(true));
 
-    audio.addEventListener("ended", () => {
-      playNextTrack(true);
-    });
-
-    // 8. โหลดรายการหลัก (DEFAULT_SONGS) + เพลงที่ผู้ฟังเพิ่มเอง
     async function initApp() {
+      loadPrefs();
       const builtInTracks = DEFAULT_SONGS.map((item, idx) => ({
         id: `builtin_${idx}`,
         name: item.name,
@@ -1265,12 +2052,7 @@
           const blob = item.buffer
             ? new Blob([item.buffer], { type: item.type || "audio/mpeg" })
             : item.blob;
-          return {
-            id: item.id,
-            name: item.name,
-            url: URL.createObjectURL(blob),
-            isBuiltIn: false
-          };
+          return { id: item.id, name: item.name, url: URL.createObjectURL(blob), isBuiltIn: false };
         });
         tracks = [...builtInTracks, ...userTracks];
         storageStatusEl.textContent = "พร้อมใช้งาน";
@@ -1279,6 +2061,7 @@
         storageStatusEl.textContent = "คลังหลักพร้อมฟัง";
       }
 
+      updateDrawerUI();
       renderPlaylist();
       if (tracks.length > 0) {
         songStatusEl.textContent = "เลือกธรรมะหรือบทเพลงที่ต้องการฟังได้เลย";
@@ -1289,3 +2072,4 @@
   </script>
 </body>
 </html>
+```
