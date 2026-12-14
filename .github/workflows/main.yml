@@ -1,4 +1,4 @@
-name: Build APK
+namename: Build APK
 on:
   workflow_dispatch:
   push:
@@ -35,6 +35,24 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+      - name: Set custom app icon
+        run: |
+          ICON_FILE=""
+          if [ -f "icon.png" ]; then ICON_FILE="icon.png"; fi
+          if [ -f "icon.jpg" ]; then ICON_FILE="icon.jpg"; fi
+          if [ -n "$ICON_FILE" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            convert "$ICON_FILE" -resize 48x48 android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            convert "$ICON_FILE" -resize 48x48 android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+            convert "$ICON_FILE" -resize 72x72 android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+            convert "$ICON_FILE" -resize 72x72 android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+            convert "$ICON_FILE" -resize 96x96 android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            convert "$ICON_FILE" -resize 96x96 android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+            convert "$ICON_FILE" -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            convert "$ICON_FILE" -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+            convert "$ICON_FILE" -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            convert "$ICON_FILE" -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          fi
       - working-directory: android
         run: |
           chmod +x gradlew
@@ -43,3 +61,4 @@ jobs:
         with:
           name: songs-of-life-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
