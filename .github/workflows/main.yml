@@ -1,4 +1,4 @@
-namename: Build APK
+name: Build APK
 on:
   workflow_dispatch:
   push:
@@ -61,4 +61,5 @@ jobs:
         with:
           name: songs-of-life-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
 
