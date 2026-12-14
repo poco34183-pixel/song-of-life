@@ -42,7 +42,7 @@ jobs:
               let html = fs.readFileSync("www/index.html", "utf8");
               html = html.replace(
                 /const DEFAULT_SONGS = \[[\s\S]*?\];/,
-                "const DEFAULT_SONGS = " + JSON.stringify(list, null, 2) + ";"
+                () => "const DEFAULT_SONGS = " + JSON.stringify(list, null, 2) + ";"
               );
               fs.writeFileSync("www/index.html", html, "utf8");
               console.log("Updated DEFAULT_SONGS with " + files.length + " songs.");
@@ -59,7 +59,7 @@ jobs:
 
       - name: Apply custom app icon
         run: |
-          python3 -m pip install -q pillow
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages -q pillow || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
           python3 - << 'EOF'
           import os, glob
           from PIL import Image
