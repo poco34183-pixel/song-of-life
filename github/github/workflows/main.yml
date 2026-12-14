@@ -30,7 +30,6 @@ jobs:
           mv *.mp3 www/songs/ 2>/dev/null || true
           node -e '
             const fs = require("fs");
-            const path = require("path");
             const songsDir = "www/songs";
             const files = fs.readdirSync(songsDir)
               .filter(f => f.toLowerCase().endsWith(".mp3"))
@@ -72,11 +71,14 @@ jobs:
           ]
           icon_path = next((p for p in candidates if os.path.exists(p)), None)
           if not icon_path:
-            matches = glob.glob("icon.*") + glob.glob("assets/icon.*")
-            icon_path = matches[0] if matches else None
+            root_imgs = sorted(
+              glob.glob("*.png") + glob.glob("*.jpg") + glob.glob("*.jpeg") +
+              glob.glob("*.PNG") + glob.glob("*.JPG") + glob.glob("*.JPEG")
+            )
+            icon_path = root_imgs[0] if root_imgs else None
 
           if not icon_path:
-            print("No custom icon file found, keeping default icon.")
+            print("WARNING: No custom icon image found in repo root or assets/!")
             raise SystemExit(0)
 
           print(f"Using custom icon: {icon_path}")
@@ -116,10 +118,23 @@ jobs:
 
           values_dir = os.path.join(res_dir, "values")
           os.makedirs(values_dir, exist_ok=True)
-          bg_xml = os.path.join(values_dir, "ic_launcher_background.xml")
-          with open(bg_xml, "w", encoding="utf-8") as f:
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
             f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#081128</color>\n</resources>\n')
-          print("Custom Android icons applied successfully.")
+
+          anydpi_dir = os.path.join(res_dir, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          adaptive_xml = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <background android:drawable="@color/ic_launcher_background"/>\n'
+            '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+            '</adaptive-icon>\n'
+          )
+          for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+            with open(os.path.join(anydpi_dir, xml_name), "w", encoding="utf-8") as f:
+              f.write(adaptive_xml)
+
+          print("Custom Android icons and adaptive XML applied successfully.")
           EOF
 
       - name: Build Debug APK
