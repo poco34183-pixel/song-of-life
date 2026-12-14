@@ -30,15 +30,20 @@ jobs:
           mv *.mp3 www/songs/ 2>/dev/null || true
           node -e '
             const fs = require("fs");
+            const path = require("path");
             const songsDir = "www/songs";
             const files = fs.readdirSync(songsDir)
               .filter(f => f.toLowerCase().endsWith(".mp3"))
               .sort((a, b) => a.localeCompare(b, "th", { numeric: true }));
             if (files.length > 0 && fs.existsSync("www/index.html")) {
-              const list = files.map(f => ({
-                name: f.replace(/\.mp3$/i, ""),
-                url: "songs/" + f
-              }));
+              const list = files.map((f, idx) => {
+                const safeName = "track_" + String(idx + 1).padStart(3, "0") + ".mp3";
+                fs.renameSync(path.join(songsDir, f), path.join(songsDir, safeName));
+                return {
+                  name: f.replace(/\.mp3$/i, ""),
+                  url: "songs/" + safeName
+                };
+              });
               let html = fs.readFileSync("www/index.html", "utf8");
               html = html.replace(
                 /const DEFAULT_SONGS = \[[\s\S]*?\];/,
