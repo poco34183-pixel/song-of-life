@@ -121,13 +121,19 @@
       flex-shrink: 0;
     }
 
+    .menu-trigger.timer-active {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(251, 191, 36, 0.14);
+    }
+
     /* ส่วนแสดงเพลงที่กำลังเล่น (แบบกะทัดรัด วางด้านล่างสุด) */
     .player-card {
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 16px;
-      padding: 16px 14px 18px;
-      min-height: 176px;
+      padding: 18px 14px 20px;
+      min-height: 196px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -277,24 +283,25 @@
     .player-bottom-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       gap: 8px;
     }
 
     /* ปุ่มควบคุม */
     .controls {
+      width: 100%;
       display: flex;
-      justify-content: flex-start;
+      justify-content: center;
       align-items: center;
-      gap: 8px;
+      gap: 16px;
     }
 
     .btn-icon {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid transparent;
       color: #f8fafc;
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -339,8 +346,8 @@
     }
 
     .btn-play {
-      width: 40px;
-      height: 40px;
+      width: 56px;
+      height: 56px;
       background: #fbbf24;
       color: #0f172a;
       box-shadow: 0 4px 14px rgba(251, 191, 36, 0.35);
@@ -350,6 +357,19 @@
       background: #f59e0b;
     }
 
+    .sliders-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .sliders-row .progress-wrap {
+      flex: 1;
+      min-width: 0;
+      margin-bottom: 0;
+    }
+
     .volume-row {
       display: flex;
       align-items: center;
@@ -357,6 +377,7 @@
       color: #94a3b8;
       width: 92px;
       flex-shrink: 0;
+      padding-top: 2px;
     }
 
     .volume-row input[type="range"] {
@@ -762,6 +783,110 @@
       color: #fbbf24;
     }
 
+    /* หน้าตั้งค่าสไตล์ AIMP */
+    .settings-screen {
+      position: fixed;
+      inset: 0;
+      background: #121318;
+      z-index: 250;
+      display: none;
+      flex-direction: column;
+      color: #f8fafc;
+    }
+
+    .settings-screen.open {
+      display: flex;
+    }
+
+    .settings-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 14px 14px;
+      background: #181a20;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .settings-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .settings-icon-btn {
+      background: none;
+      border: none;
+      color: #f59e0b;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .settings-icon-btn:hover {
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .settings-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .settings-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0 24px;
+    }
+
+    .settings-row {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      padding: 16px 20px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    .settings-row:hover,
+    .settings-row:active {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .settings-row-icon {
+      color: #f59e0b;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .settings-row-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .settings-row-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .settings-row-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #9ca3af;
+    }
+
     /* แถบแจ้งเตือนลอยด้านล่าง */
     .toast {
       position: fixed;
@@ -1079,7 +1204,7 @@
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.72);
-      z-index: 120;
+      z-index: 300;
       display: none;
       align-items: center;
       justify-content: center;
@@ -1334,6 +1459,93 @@
     </div>
   </div>
 
+  <!-- หน้าตั้งค่าหลักสไตล์ AIMP -->
+  <div class="settings-screen" id="settingsScreen" aria-label="ตั้งค่าแอป">
+    <div class="settings-topbar">
+      <div class="settings-topbar-left">
+        <button type="button" class="settings-icon-btn" id="settingsBackBtn" title="ย้อนกลับ" aria-label="ย้อนกลับ">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"/>
+            <polyline points="12 19 5 12 12 5"/>
+          </svg>
+        </button>
+        <span class="settings-title">ตั้งค่า</span>
+      </div>
+    </div>
+
+    <div class="settings-list">
+      <button type="button" class="settings-row" data-setting="interface">
+        <span class="settings-row-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+        </span>
+        <span class="settings-row-text">
+          <div class="settings-row-title">อินเทอร์เฟซ</div>
+          <div class="settings-row-desc">ตั้งค่าลักษณะที่ปรากฏ รูปแบบการแจ้งเตือน การปรับขนาด และแอนิเมชัน</div>
+        </span>
+      </button>
+
+      <button type="button" class="settings-row" data-setting="audio">
+        <span class="settings-row-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        </span>
+        <span class="settings-row-text">
+          <div class="settings-row-title">เสียง</div>
+          <div class="settings-row-desc">ตั้งค่าเอาต์พุต คุณภาพเสียง เอฟเฟกต์เสียง การปรับระดับเสียงให้เป็นมาตรฐาน</div>
+        </span>
+      </button>
+
+      <button type="button" class="settings-row" data-setting="playback">
+        <span class="settings-row-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+        </span>
+        <span class="settings-row-text">
+          <div class="settings-row-title">การเล่น</div>
+          <div class="settings-row-desc">การนำทางและการเล่น</div>
+        </span>
+      </button>
+
+      <button type="button" class="settings-row" data-setting="addingFiles">
+        <span class="settings-row-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/></svg>
+        </span>
+        <span class="settings-row-text">
+          <div class="settings-row-title">กำลังเพิ่มไฟล์</div>
+          <div class="settings-row-desc">ตั้งค่าการนำเข้าจากแอปพลิเคชันภายนอกและโปรแกรมจัดการไฟล์ในตัว</div>
+        </span>
+      </button>
+
+      <button type="button" class="settings-row" data-setting="playlists">
+        <span class="settings-row-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+        </span>
+        <span class="settings-row-text">
+          <div class="settings-row-title">เพลย์ลิสต์</div>
+          <div class="settings-row-desc">การเรียงลำดับ การจัดกลุ่ม และการจัดรูปแบบรายการ</div>
+        </span>
+      </button>
+
+      <button type="button" class="settings-row" data-setting="library">
+        <span class="settings-row-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z"/></svg>
+        </span>
+        <span class="settings-row-text">
+          <div class="settings-row-title">ไลบรารี่เพลง</div>
+          <div class="settings-row-desc">โฟลเดอร์ที่จะสแกน ตั้งค่าสแกนเนอร์และการจัดทำดัชนี</div>
+        </span>
+      </button>
+
+      <button type="button" class="settings-row" data-setting="bookmarks">
+        <span class="settings-row-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+        </span>
+        <span class="settings-row-text">
+          <div class="settings-row-title">บุ๊กมาร์ก</div>
+          <div class="settings-row-desc">ลักษณะการทำงานและการตั้งค่าเริ่มต้นของบุ๊กมาร์กที่ผู้ใช้สร้างขึ้นและบุ๊กมาร์กที่สร้างโดยอัตโนมัติ</div>
+        </span>
+      </button>
+    </div>
+  </div>
+
   <div class="app-container" id="appDropZone">
     <div class="top-bar">
       <button type="button" class="menu-trigger" id="menuBtn" title="เปิดเมนูด้านข้าง" aria-label="เปิดเมนูด้านข้าง">
@@ -1350,7 +1562,14 @@
         <p id="viewSubtitle">ปัดขวาหรือกด ☰ เพื่อเปิดเมนู</p>
       </div>
 
-      <div class="top-spacer"></div>
+      <button type="button" class="menu-trigger" id="topTimerBtn" title="ตั้งเวลาปิดอัตโนมัติ" aria-label="ตั้งเวลาปิดอัตโนมัติ">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"/>
+          <path d="M12 9v4l2.5 2.5"/>
+          <path d="M9 2h6"/>
+          <path d="M12 2v3"/>
+        </svg>
+      </button>
     </div>
 
     <div class="upload-actions">
@@ -1425,18 +1644,28 @@
         </div>
       </div>
 
-      <div class="progress-wrap">
-        <input type="range" id="progressBar" min="0" max="100" value="0" step="0.1" aria-label="แถบเวลาเพลง" />
-        <div class="time-row">
-          <span id="currentTime">0:00</span>
-          <span id="durationTime">0:00</span>
+      <div class="sliders-row">
+        <div class="progress-wrap">
+          <input type="range" id="progressBar" min="0" max="100" value="0" step="0.1" aria-label="แถบเวลาเพลง" />
+          <div class="time-row">
+            <span id="currentTime">0:00</span>
+            <span id="durationTime">0:00</span>
+          </div>
+        </div>
+
+        <div class="volume-row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <input type="range" id="volumeBar" min="0" max="1" step="0.05" value="0.8" aria-label="ระดับเสียง" />
         </div>
       </div>
 
       <div class="player-bottom-row">
         <div class="controls">
           <button class="btn-icon" id="shuffleBtn" title="สุ่มเพลง (ปิด)" aria-label="สุ่มเพลง">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="16 3 21 3 21 8"/>
               <line x1="4" y1="20" x2="21" y2="3"/>
               <polyline points="21 16 21 21 16 21"/>
@@ -1446,25 +1675,25 @@
           </button>
 
           <button class="btn-icon" id="prevBtn" title="เพลงก่อนหน้า" aria-label="เพลงก่อนหน้า">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
               <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
             </svg>
           </button>
 
           <button class="btn-icon btn-play" id="playBtn" title="เล่น / หยุด" aria-label="เล่นหรือหยุดเพลง">
-            <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <svg id="playIcon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
               <path d="M8 5v14l11-7z"/>
             </svg>
           </button>
 
           <button class="btn-icon" id="nextBtn" title="เพลงถัดไป" aria-label="เพลงถัดไป">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
               <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
             </svg>
           </button>
 
           <button class="btn-icon" id="repeatBtn" title="เล่นซ้ำ (ปิด)" aria-label="โหมดเล่นซ้ำ">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="17 1 21 5 17 9"/>
               <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
               <polyline points="7 23 3 19 7 15"/>
@@ -1472,14 +1701,6 @@
             </svg>
             <span class="repeat-badge" id="repeatBadge">1</span>
           </button>
-        </div>
-
-        <div class="volume-row">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-          </svg>
-          <input type="range" id="volumeBar" min="0" max="1" step="0.05" value="0.8" aria-label="ระดับเสียง" />
         </div>
       </div>
     </div>
@@ -1587,9 +1808,9 @@
     const repeatBtn = document.getElementById("repeatBtn");
     const repeatBadge = document.getElementById("repeatBadge");
     const progressBar = document.getElementById("progressBar");
+    const volumeBar = document.getElementById("volumeBar");
     const currentTimeEl = document.getElementById("currentTime");
     const durationTimeEl = document.getElementById("durationTime");
-    const volumeBar = document.getElementById("volumeBar");
     const searchInput = document.getElementById("searchInput");
     const clearSearchBtn = document.getElementById("clearSearchBtn");
     const favNowBtn = document.getElementById("favNowBtn");
@@ -1852,8 +2073,13 @@
       document.getElementById("mClose").addEventListener("click", closeModal);
     });
 
-    drawerSettingsBtn.addEventListener("click", () => {
-      closeDrawer();
+    const topTimerBtn = document.getElementById("topTimerBtn");
+
+    function updateTimerButtonUI() {
+      if (topTimerBtn) topTimerBtn.classList.toggle("timer-active", sleepMinutes > 0);
+    }
+
+    function openSleepTimerModal() {
       modalTitle.textContent = "ตั้งค่าเวลาปิดอัตโนมัติ";
       modalBody.innerHTML = `
         <div>ตั้งเวลาหยุดเล่นเพลงอัตโนมัติ (Sleep Timer):</div>
@@ -1861,6 +2087,9 @@
           <button type="button" class="modal-opt-btn ${sleepMinutes === 0 ? "selected" : ""}" data-min="0">ปิด</button>
           <button type="button" class="modal-opt-btn ${sleepMinutes === 15 ? "selected" : ""}" data-min="15">15 นาที</button>
           <button type="button" class="modal-opt-btn ${sleepMinutes === 30 ? "selected" : ""}" data-min="30">30 นาที</button>
+          <button type="button" class="modal-opt-btn ${sleepMinutes === 45 ? "selected" : ""}" data-min="45">45 นาที</button>
+          <button type="button" class="modal-opt-btn ${sleepMinutes === 60 ? "selected" : ""}" data-min="60">60 นาที</button>
+          <button type="button" class="modal-opt-btn ${sleepMinutes === 90 ? "selected" : ""}" data-min="90">90 นาที</button>
         </div>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ตกลง</button>`;
@@ -1875,26 +2104,158 @@
               audio.pause();
               updatePlayState(false);
               sleepMinutes = 0;
+              updateTimerButtonUI();
               showToast("ครบเวลาตั้งปิดอัตโนมัติแล้ว");
             }, sleepMinutes * 60000);
             showToast(`ตั้งเวลาหยุดเล่นใน ${sleepMinutes} นาที`);
           } else {
             showToast("ปิดตัวตั้งเวลาแล้ว");
           }
+          updateTimerButtonUI();
           document.querySelectorAll("#sleepGrid .modal-opt-btn").forEach((x) => x.classList.remove("selected"));
           b.classList.add("selected");
         });
       });
       document.getElementById("mClose").addEventListener("click", closeModal);
+    }
+
+    if (topTimerBtn) {
+      topTimerBtn.addEventListener("click", openSleepTimerModal);
+    }
+
+    const settingsScreen = document.getElementById("settingsScreen");
+    const settingsBackBtn = document.getElementById("settingsBackBtn");
+    function openSettingsScreen() {
+      settingsScreen.classList.add("open");
+    }
+
+    function closeSettingsScreen() {
+      settingsScreen.classList.remove("open");
+    }
+
+    settingsBackBtn.addEventListener("click", closeSettingsScreen);
+
+    drawerSettingsBtn.addEventListener("click", () => {
+      closeDrawer();
+      openSettingsScreen();
+    });
+
+    document.querySelectorAll(".settings-row[data-setting]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const key = row.dataset.setting;
+        if (key === "interface") {
+          modalTitle.textContent = "ตั้งค่าอินเทอร์เฟซ";
+          modalBody.innerHTML = `
+            <div>เลือกลักษณะการแสดงผล:</div>
+            <div class="modal-option-grid" id="uiOptGrid">
+              <button type="button" class="modal-opt-btn ${discEl.style.animationPlayState !== 'paused' ? 'selected' : ''}" data-act="spinOn">หมุนซีดี: เปิด</button>
+              <button type="button" class="modal-opt-btn" data-act="spinOff">หมุนซีดี: ปิด</button>
+              <button type="button" class="modal-opt-btn" data-act="resetHidden">แสดงเพลงที่ซ่อน</button>
+            </div>
+          `;
+          modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ตกลง</button>`;
+          modalOverlay.classList.add("open");
+          document.querySelectorAll("#uiOptGrid .modal-opt-btn").forEach((b) => {
+            b.addEventListener("click", () => {
+              if (b.dataset.act === "spinOn") {
+                discEl.style.animation = "";
+                showToast("เปิดแอนิเมชันแผ่นซีดีหมุนแล้ว");
+              } else if (b.dataset.act === "spinOff") {
+                discEl.style.animation = "none";
+                showToast("ปิดแอนิเมชันแผ่นซีดีหมุนแล้ว");
+              } else if (b.dataset.act === "resetHidden") {
+                hiddenTrackIds = [];
+                savePrefs();
+                renderPlaylist();
+                closeModal();
+                closeSettingsScreen();
+                showToast("คืนค่าเพลงที่ซ่อนทั้งหมดแล้ว");
+              }
+            });
+          });
+          document.getElementById("mClose").addEventListener("click", closeModal);
+        } else if (key === "audio") {
+          drawerEqBtn.click();
+        } else if (key === "playback") {
+          openSleepTimerModal();
+        } else if (key === "addingFiles") {
+          modalTitle.textContent = "กำลังเพิ่มไฟล์";
+          modalBody.innerHTML = `
+            <div>เลือกวิธีนำเข้าไฟล์เสียง MP3 จากอุปกรณ์ของคุณ:</div>
+            <div class="modal-option-grid" id="addFileGrid" style="grid-template-columns:1fr 1fr;">
+              <button type="button" class="modal-opt-btn selected" id="cfgPickFiles">+ เลือกไฟล์ MP3</button>
+              <button type="button" class="modal-opt-btn" id="cfgPickFolder">เลือกทั้งโฟลเดอร์</button>
+            </div>
+          `;
+          modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ปิด</button>`;
+          modalOverlay.classList.add("open");
+          document.getElementById("cfgPickFiles").addEventListener("click", () => { closeModal(); closeSettingsScreen(); fileInput.click(); });
+          document.getElementById("cfgPickFolder").addEventListener("click", () => { closeModal(); closeSettingsScreen(); folderInput.click(); });
+          document.getElementById("mClose").addEventListener("click", closeModal);
+        } else if (key === "playlists") {
+          modalTitle.textContent = "ตั้งค่าเพลย์ลิสต์";
+          modalBody.innerHTML = `
+            <div>มีเพลย์ลิสต์ทั้งหมด ${customPlaylists.length} รายการ</div>
+            <div class="modal-option-grid" style="grid-template-columns:1fr 1fr;">
+              <button type="button" class="modal-opt-btn selected" id="cfgSortAZ">เรียงตามชื่อ ก-ฮ</button>
+              <button type="button" class="modal-opt-btn" id="cfgNewPl">+ สร้างเพลย์ลิสต์ใหม่</button>
+            </div>
+          `;
+          modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ตกลง</button>`;
+          modalOverlay.classList.add("open");
+          document.getElementById("cfgSortAZ").addEventListener("click", () => {
+            tracks.sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }));
+            renderPlaylist();
+            closeModal();
+            closeSettingsScreen();
+            showToast("เรียงลำดับเพลงตามชื่อแล้ว");
+          });
+          document.getElementById("cfgNewPl").addEventListener("click", () => { closeModal(); closeSettingsScreen(); addPlaylistBtn.click(); });
+          document.getElementById("mClose").addEventListener("click", closeModal);
+        } else if (key === "library") {
+          const builtInCount = tracks.filter((t) => t.isBuiltIn).length;
+          const userCount = tracks.filter((t) => !t.isBuiltIn).length;
+          modalTitle.textContent = "ไลบรารี่เพลง";
+          modalBody.innerHTML = `
+            <div>• เพลงในคลังหลัก: ${builtInCount} เพลง<br/>• เพลงที่นำเข้าเพิ่มเติม: ${userCount} เพลง<br/>• เพลงทั้งหมดที่พร้อมเล่น: ${tracks.length} เพลง</div>
+          `;
+          modalActions.innerHTML = `
+            <button type="button" class="modal-btn modal-btn-cancel" id="cfgRescan">สแกนใหม่</button>
+            <button type="button" class="modal-btn modal-btn-ok" id="mClose">ตกลง</button>
+          `;
+          modalOverlay.classList.add("open");
+          document.getElementById("cfgRescan").addEventListener("click", () => { renderPlaylist(); closeModal(); showToast("อัปเดตดัชนีไลบรารี่เพลงแล้ว"); });
+          document.getElementById("mClose").addEventListener("click", closeModal);
+        } else if (key === "bookmarks") {
+          modalTitle.textContent = "ตั้งค่าบุ๊กมาร์ก";
+          modalBody.innerHTML = `<div>ขณะนี้มีบุ๊กมาร์กที่บันทึกไว้ทั้งหมด ${bookmarks.length} รายการ</div>`;
+          modalActions.innerHTML = `
+            <button type="button" class="modal-btn modal-btn-cancel" id="cfgClearBm">ล้างบุ๊กมาร์กทั้งหมด</button>
+            <button type="button" class="modal-btn modal-btn-ok" id="mClose">ตกลง</button>
+          `;
+          modalOverlay.classList.add("open");
+          document.getElementById("cfgClearBm").addEventListener("click", () => {
+            bookmarks = [];
+            savePrefs();
+            updateDrawerUI();
+            updateNowPlayingBadges();
+            closeModal();
+            showToast("ล้างบุ๊กมาร์กทั้งหมดแล้ว");
+          });
+          document.getElementById("mClose").addEventListener("click", closeModal);
+        }
+      });
     });
 
     drawerInfoBtn.addEventListener("click", () => {
       closeDrawer();
       modalTitle.textContent = "เกี่ยวกับ บทเพลงแห่งชีวิต";
       modalBody.innerHTML = `
-        แอปฟังธรรมะและบทเพลงเพื่อชีวิตแบบออฟไลน์ 100%<br/>
-        • บรรจุธรรมะและบทเพลงหลัก 55 บทเพลง<br/>
-        • รองรับการปัดขวาเพื่อเปิดเมนู, บุ๊กมาร์ก, รายการโปรด และเพิ่มไฟล์ MP3 ส่วนตัวได้
+        แอปฟังธรรมะและบทเพลงแห่งชีวิต<br/>
+        • บทเพลงแห่งชีวิตหลัก 20 บทเพลง<br/>
+        • รองรับการปัดขวาเพื่อเปิดเมนู, บุ๊กมาร์ก, รายการโปรด และเพิ่มไฟล์ MP3 ส่วนตัวได้<br/><br/>
+        <span style="color:#fbbf24;font-weight:600;">จัดทำโดย วัดป่าสักง่า ต.ศิลา อ.หล่มเก่า จ.เพชรบูรณ์</span><br/>
+        <span style="color:#94a3b8;font-size:12px;">Modify: Smajaro</span>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ปิด</button>`;
       modalOverlay.classList.add("open");
