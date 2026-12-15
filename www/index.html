@@ -1896,6 +1896,15 @@
     }
 
     function updateMediaSession(track, isPlaying) {
+      try {
+        if (window.AndroidMedia && typeof window.AndroidMedia.updateState === "function") {
+          window.AndroidMedia.updateState(
+            track ? track.name : "บทเพลงแห่งชีวิต",
+            "วัดป่าสักง่า",
+            !!isPlaying
+          );
+        }
+      } catch (e) {}
       if (!("mediaSession" in navigator)) return;
       try {
         if (track) {
@@ -1908,6 +1917,25 @@
         navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
       } catch (e) {}
     }
+
+    window.__nativeMediaAction = function(action) {
+      if (action === "play") {
+        if (currentIndex < 0 && tracks.length > 0) loadAndPlay(0);
+        else if (audio.src) audio.play().then(() => updatePlayState(true)).catch(() => {});
+      } else if (action === "pause") {
+        audio.pause();
+        updatePlayState(false);
+      } else if (action === "toggle") {
+        if (audio.paused) window.__nativeMediaAction("play");
+        else window.__nativeMediaAction("pause");
+      } else if (action === "next") {
+        playNextTrack(false);
+      } else if (action === "prev") {
+        if (tracks.length === 0) return;
+        const prevIdx = (currentIndex - 1 + tracks.length) % tracks.length;
+        loadAndPlay(prevIdx);
+      }
+    };
 
     if ("mediaSession" in navigator) {
       try {
