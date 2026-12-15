@@ -63,39 +63,304 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Enable background audio playback on Android
+      - name: Enable native background playback and lock-screen widget
         run: |
           python3 - << 'EOF'
-          import os, glob
+          import os, glob, re
 
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           if os.path.exists(manifest_path):
             with open(manifest_path, "r", encoding="utf-8") as f:
               m = f.read()
-            perm = '<uses-permission android:name="android.permission.WAKE_LOCK" />'
-            if "WAKE_LOCK" not in m:
-              m = m.replace("<application", perm + "\n    <application", 1)
-              with open(manifest_path, "w", encoding="utf-8") as f:
-                f.write(m)
-
-          for ma in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
-            with open(ma, "r", encoding="utf-8") as f:
-              code = f.read()
-            if "setMediaPlaybackRequiresUserGesture" not in code and "extends BridgeActivity" in code:
-              code = code.replace(
-                "public class MainActivity extends BridgeActivity {}",
-                "public class MainActivity extends BridgeActivity {\n"
-                "    @Override\n"
-                "    public void onResume() {\n"
-                "        super.onResume();\n"
-                "        if (this.bridge != null && this.bridge.getWebView() != null) {\n"
-                "            this.bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);\n"
-                "        }\n"
-                "    }\n"
-                "}"
+            perms = [
+              '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+            ]
+            for p in perms:
+              key = p.split('"')[1]
+              if key not in m:
+                m = m.replace("<application", p + "\n    <application", 1)
+            if "MediaPlaybackService" not in m:
+              svc = (
+                '        <service\n'
+                '            android:name=".MediaPlaybackService"\n'
+                '            android:exported="false"\n'
+                '            android:foregroundServiceType="mediaPlayback" />\n'
               )
-              with open(ma, "w", encoding="utf-8") as f:
-                f.write(code)
+              m = m.replace("</application>", svc + "    </application>", 1)
+            with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(m)
+
+          ma_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+          if ma_files:
+            ma_path = ma_files[0]
+            pkg_dir = os.path.dirname(ma_path)
+            with open(ma_path, "r", encoding="utf-8") as f:
+              orig = f.read()
+            pkg_match = re.search(r"package\s+([\w.]+);", orig)
+            pkg_name = pkg_match.group(1) if pkg_match else "com.songsoflife.app"
+
+            service_java = f'''package {pkg_name};
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.media.MediaMetadata;
+          import android.media.session.MediaSession;
+          import android.media.session.PlaybackState;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+
+          public class MediaPlaybackService extends Service {{
+              public static final String CHANNEL_ID = "songs_of_life_playback";
+              public static final int NOTIF_ID = 101;
+              public static final String ACTION_UPDATE = "ACTION_UPDATE";
+              public static final String ACTION_PREV = "ACTION_PREV";
+              public static final String ACTION_TOGGLE = "ACTION_TOGGLE";
+              public static final String ACTION_NEXT = "ACTION_NEXT";
+
+              private MediaSession mediaSession;
+              private PowerManager.WakeLock wakeLock;
+              private String currentTitle = "บทเพลงแห่งชีวิต";
+              private String currentArtist = "วัดป่าสักง่า";
+              private boolean isPlaying = false;
+
+              @Override
+              public void onCreate() {{
+                  super.onCreate();
+                  createChannel();
+                  mediaSession = new MediaSession(this, "SongsOfLifeSession");
+                  mediaSession.setCallback(new MediaSession.Callback() {{
+                      @Override public void onPlay() {{ MainActivity.dispatchMediaAction("play"); }}
+                      @Override public void onPause() {{ MainActivity.dispatchMediaAction("pause"); }}
+                      @Override public void onSkipToNext() {{ MainActivity.dispatchMediaAction("next"); }}
+                      @Override public void onSkipToPrevious() {{ MainActivity.dispatchMediaAction("prev"); }}
+                  }});
+                  mediaSession.setActive(true);
+                  PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                  if (pm != null) {{
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SongsOfLife::AudioWakeLock");
+                  }}
+              }}
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {{
+                  if (intent != null && intent.getAction() != null) {{
+                      String act = intent.getAction();
+                      if (ACTION_PREV.equals(act)) {{
+                          MainActivity.dispatchMediaAction("prev");
+                          return START_STICKY;
+                      }} else if (ACTION_TOGGLE.equals(act)) {{
+                          MainActivity.dispatchMediaAction("toggle");
+                          return START_STICKY;
+                      }} else if (ACTION_NEXT.equals(act)) {{
+                          MainActivity.dispatchMediaAction("next");
+                          return START_STICKY;
+                      }} else if (ACTION_UPDATE.equals(act)) {{
+                          String t = intent.getStringExtra("title");
+                          String a = intent.getStringExtra("artist");
+                          if (t != null && !t.isEmpty()) currentTitle = t;
+                          if (a != null && !a.isEmpty()) currentArtist = a;
+                          isPlaying = intent.getBooleanExtra("playing", false);
+                      }}
+                  }}
+                  updateMediaSession();
+                  Notification notif = buildNotification();
+                  if (Build.VERSION.SDK_INT >= 29) {{
+                      startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                  }} else {{
+                      startForeground(NOTIF_ID, notif);
+                  }}
+                  if (wakeLock != null) {{
+                      if (isPlaying && !wakeLock.isHeld()) wakeLock.acquire(6 * 60 * 60 * 1000L);
+                      else if (!isPlaying && wakeLock.isHeld()) wakeLock.release();
+                  }}
+                  return START_STICKY;
+              }}
+
+              private void updateMediaSession() {{
+                  MediaMetadata.Builder meta = new MediaMetadata.Builder()
+                      .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
+                      .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
+                      .putString(MediaMetadata.METADATA_KEY_ALBUM, "บทเพลงแห่งชีวิต");
+                  Bitmap art = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
+                  if (art != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
+                  mediaSession.setMetadata(meta.build());
+
+                  long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                      | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
+                      | PlaybackState.ACTION_SKIP_TO_PREVIOUS;
+                  int state = isPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+                  mediaSession.setPlaybackState(new PlaybackState.Builder()
+                      .setActions(actions)
+                      .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+                      .build());
+              }}
+
+              private Notification buildNotification() {{
+                  Intent openIntent = new Intent(this, MainActivity.class);
+                  openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent contentPi = PendingIntent.getActivity(this, 0, openIntent,
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  PendingIntent prevPi = PendingIntent.getService(this, 1,
+                      new Intent(this, MediaPlaybackService.class).setAction(ACTION_PREV),
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent togglePi = PendingIntent.getService(this, 2,
+                      new Intent(this, MediaPlaybackService.class).setAction(ACTION_TOGGLE),
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  PendingIntent nextPi = PendingIntent.getService(this, 3,
+                      new Intent(this, MediaPlaybackService.class).setAction(ACTION_NEXT),
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  int toggleIcon = isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play;
+                  String toggleLabel = isPlaying ? "หยุด" : "เล่น";
+
+                  Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                      ? new Notification.Builder(this, CHANNEL_ID)
+                      : new Notification.Builder(this);
+
+                  b.setSmallIcon(getApplicationInfo().icon)
+                      .setContentTitle(currentTitle)
+                      .setContentText(currentArtist)
+                      .setContentIntent(contentPi)
+                      .setVisibility(Notification.VISIBILITY_PUBLIC)
+                      .setOngoing(isPlaying)
+                      .setOnlyAlertOnce(true)
+                      .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous, "ก่อนหน้า", prevPi).build())
+                      .addAction(new Notification.Action.Builder(toggleIcon, toggleLabel, togglePi).build())
+                      .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "ถัดไป", nextPi).build())
+                      .setStyle(new Notification.MediaStyle()
+                          .setMediaSession(mediaSession.getSessionToken())
+                          .setShowActionsInCompactView(0, 1, 2));
+
+                  return b.build();
+              }}
+
+              private void createChannel() {{
+                  if (Build.VERSION.SDK_INT >= 26) {{
+                      NotificationChannel ch = new NotificationChannel(
+                          CHANNEL_ID, "เครื่องเล่นเสียง บทเพลงแห่งชีวิต", NotificationManager.IMPORTANCE_LOW);
+                      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                      ch.setShowBadge(false);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) nm.createNotificationChannel(ch);
+                  }}
+              }}
+
+              @Override
+              public void onDestroy() {{
+                  if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+                  if (mediaSession != null) mediaSession.release();
+                  super.onDestroy();
+              }}
+
+              @Override
+              public IBinder onBind(Intent intent) {{ return null; }}
+          }}
+          '''
+
+            main_java = f'''package {pkg_name};
+
+          import android.Manifest;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {{
+              private static MainActivity instance;
+              private volatile boolean isAudioPlaying = false;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {{
+                  super.onCreate(savedInstanceState);
+                  instance = this;
+                  if (Build.VERSION.SDK_INT >= 33) {{
+                      if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {{
+                          requestPermissions(new String[]{{Manifest.permission.POST_NOTIFICATIONS}}, 1001);
+                      }}
+                  }}
+                  if (this.bridge != null && this.bridge.getWebView() != null) {{
+                      WebView wv = this.bridge.getWebView();
+                      wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
+                      wv.addJavascriptInterface(new MediaBridge(), "AndroidMedia");
+                  }}
+              }}
+
+              @Override
+              public void onResume() {{
+                  super.onResume();
+                  if (this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+                  }}
+              }}
+
+              @Override
+              public void onPause() {{
+                  super.onPause();
+                  if (isAudioPlaying && this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.bridge.getWebView().onResume();
+                      this.bridge.getWebView().resumeTimers();
+                  }}
+              }}
+
+              @Override
+              public void onStop() {{
+                  super.onStop();
+                  if (isAudioPlaying && this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.bridge.getWebView().onResume();
+                      this.bridge.getWebView().resumeTimers();
+                  }}
+              }}
+
+              public static void dispatchMediaAction(final String action) {{
+                  final MainActivity act = instance;
+                  if (act == null || act.bridge == null || act.bridge.getWebView() == null) return;
+                  act.runOnUiThread(() -> {{
+                      WebView wv = act.bridge.getWebView();
+                      wv.onResume();
+                      wv.resumeTimers();
+                      wv.evaluateJavascript("window.__nativeMediaAction && window.__nativeMediaAction('" + action + "');", null);
+                  }});
+              }}
+
+              public class MediaBridge {{
+                  @JavascriptInterface
+                  public void updateState(String title, String artist, boolean playing) {{
+                      isAudioPlaying = playing;
+                      Intent svc = new Intent(MainActivity.this, MediaPlaybackService.class);
+                      svc.setAction(MediaPlaybackService.ACTION_UPDATE);
+                      svc.putExtra("title", title);
+                      svc.putExtra("artist", artist);
+                      svc.putExtra("playing", playing);
+                      if (Build.VERSION.SDK_INT >= 26) {{
+                          startForegroundService(svc);
+                      }} else {{
+                          startService(svc);
+                      }}
+                  }}
+              }}
+          }}
+          '''
+
+            with open(os.path.join(pkg_dir, "MediaPlaybackService.java"), "w", encoding="utf-8") as f:
+              f.write(service_java)
+            with open(ma_path, "w", encoding="utf-8") as f:
+              f.write(main_java)
+            print("Native MediaPlaybackService and MainActivity bridge written successfully.")
           EOF
 
       - name: Apply custom app icon
