@@ -1,0 +1,29 @@
+name: Remove All MP3 Files
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/cleanup-mp3.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Delete all MP3 files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          find . -type f -iname "*.mp3" -not -path "./.git/*" -print0 | xargs -0 -r git rm -f --
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove all MP3 files"
+            git push
+          else
+            echo "No MP3 files found to remove."
+          fi
