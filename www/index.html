@@ -185,17 +185,22 @@
       height: 42px;
       flex-shrink: 0;
       border-radius: 50%;
-      background: radial-gradient(circle at center, #fbbf24 0%, #d97706 20%, #1e293b 22%, #0f172a 100%);
-      border: 2px solid rgba(251, 191, 36, 0.45);
+      background:
+        radial-gradient(circle at center, #fbbf24 0%, #d97706 23%, transparent 24%),
+        repeating-radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0px, rgba(255, 255, 255, 0.08) 1px, transparent 1px, transparent 3.5px),
+        conic-gradient(from 0deg, #0f172a 0deg, #334155 40deg, rgba(251, 191, 36, 0.42) 65deg, #1e293b 95deg, #0f172a 180deg, #334155 220deg, rgba(251, 191, 36, 0.42) 245deg, #1e293b 275deg, #0f172a 360deg);
+      border: 2px solid rgba(251, 191, 36, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.2);
-      transition: transform 0.3s ease;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.22);
+      transition: box-shadow 0.3s ease;
+      will-change: transform;
     }
 
     .disc.playing {
-      animation: spin 4s linear infinite;
+      animation: spin 2.8s linear infinite;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.4);
     }
 
     @keyframes spin {
