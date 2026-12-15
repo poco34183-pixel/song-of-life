@@ -866,6 +866,65 @@
       font-weight: 600;
     }
 
+    .drawer-item.drawer-sub {
+      padding: 9px 20px 9px 56px;
+      font-size: 14px;
+      color: #d4d4d8;
+      gap: 10px;
+    }
+
+    .drawer-item.drawer-sub.active {
+      color: #fbbf24;
+    }
+
+    .group-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      font-size: 14px;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .group-card:hover {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(30, 41, 59, 0.85);
+    }
+
+    .group-card-count {
+      font-size: 12px;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.14);
+      padding: 3px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .group-back-btn {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      margin-bottom: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: rgba(251, 191, 36, 0.12);
+      color: #fbbf24;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
     .drawer-item svg {
       flex-shrink: 0;
       color: #e4e4e7;
@@ -1136,6 +1195,26 @@
           <path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z"/>
         </svg>
         <span class="drawer-label">เพลงของฉัน</span>
+      </button>
+
+      <button type="button" class="drawer-item drawer-sub" data-view="artists">
+        <span class="drawer-label">ศิลปิน</span>
+      </button>
+
+      <button type="button" class="drawer-item drawer-sub" data-view="albums">
+        <span class="drawer-label">อัลบั้ม</span>
+      </button>
+
+      <button type="button" class="drawer-item drawer-sub" data-view="tracks">
+        <span class="drawer-label">แทร็ก</span>
+      </button>
+
+      <button type="button" class="drawer-item drawer-sub" data-view="genres">
+        <span class="drawer-label">ประเภท</span>
+      </button>
+
+      <button type="button" class="drawer-item drawer-sub" data-view="folders">
+        <span class="drawer-label">โฟลเดอร์</span>
       </button>
 
       <button type="button" class="drawer-item" id="drawerEqBtn">
@@ -1688,12 +1767,20 @@
       });
     }
 
+    let selectedGroupFilter = null;
+
     document.querySelectorAll(".drawer-item[data-view]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeView = btn.dataset.view;
+        selectedGroupFilter = null;
         const titles = {
           home: "หน้าแรก (ทั้งหมด)",
           mySongs: "เพลงของฉัน",
+          artists: "ศิลปิน",
+          albums: "อัลบั้ม",
+          tracks: "แทร็กทั้งหมด",
+          genres: "ประเภท",
+          folders: "โฟลเดอร์",
           bookmarks: "บุ๊กมาร์ก",
           favorites: "รายการโปรด",
           queue: "คิวที่กำลังจะเล่น"
@@ -2030,6 +2117,49 @@
 
       list = list.filter(({ track }) => !hiddenTrackIds.includes(track.id));
 
+      function getTrackGroupValue(track, mode) {
+        if (mode === "artists") return track.artist || (track.isBuiltIn ? "วัดป่าสักง่า" : "ศิลปินทั่วไป");
+        if (mode === "albums") return track.album || (track.isBuiltIn ? "บทเพลงแห่งชีวิต" : "เพลงที่นำเข้า");
+        if (mode === "genres") return track.genre || (track.isBuiltIn ? "ธรรมะและบทเพลง" : "ไฟล์ MP3");
+        if (mode === "folders") return track.folder || (track.isBuiltIn ? "คลังหลัก (songs)" : "ไฟล์ในเครื่อง");
+        return "";
+      }
+
+      const groupModes = ["artists", "albums", "genres", "folders"];
+      if (groupModes.includes(activeView)) {
+        if (selectedGroupFilter && selectedGroupFilter.type === activeView) {
+          list = list.filter(({ track }) => getTrackGroupValue(track, activeView) === selectedGroupFilter.value);
+        } else {
+          const groups = new Map();
+          list.forEach(({ track }) => {
+            const g = getTrackGroupValue(track, activeView);
+            if (!q || g.toLowerCase().includes(q) || track.name.toLowerCase().includes(q)) {
+              groups.set(g, (groups.get(g) || 0) + 1);
+            }
+          });
+          trackCountEl.textContent = `${groups.size} หมวด`;
+          if (groups.size === 0) {
+            playlistEl.innerHTML = '<div class="playlist-empty">ยังไม่มีข้อมูลในหมวดนี้</div>';
+            return;
+          }
+          playlistEl.innerHTML = "";
+          groups.forEach((count, groupName) => {
+            const gBtn = document.createElement("button");
+            gBtn.type = "button";
+            gBtn.className = "group-card";
+            gBtn.innerHTML = `<span class="group-card-name"></span><span class="group-card-count">${count} เพลง</span>`;
+            gBtn.querySelector(".group-card-name").textContent = groupName;
+            gBtn.addEventListener("click", () => {
+              selectedGroupFilter = { type: activeView, value: groupName };
+              playlistTitleEl.textContent = groupName;
+              renderPlaylist();
+            });
+            playlistEl.appendChild(gBtn);
+          });
+          return;
+        }
+      }
+
       if (activeView === "favorites") {
         list = list.filter(({ track }) => favoriteIds.includes(track.id));
       } else if (activeView === "bookmarks") {
@@ -2053,6 +2183,19 @@
       }
 
       playlistEl.innerHTML = "";
+      if (selectedGroupFilter && selectedGroupFilter.type === activeView) {
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "group-back-btn";
+        const labelMap = { artists: "ศิลปิน", albums: "อัลบั้ม", genres: "ประเภท", folders: "โฟลเดอร์" };
+        backBtn.textContent = `← กลับไปหน้า${labelMap[activeView] || ""}`;
+        backBtn.addEventListener("click", () => {
+          selectedGroupFilter = null;
+          playlistTitleEl.textContent = labelMap[activeView] || "รายการเพลง";
+          renderPlaylist();
+        });
+        playlistEl.appendChild(backBtn);
+      }
       filtered.forEach(({ track, originalIndex }) => {
         const row = document.createElement("div");
         row.className = "track-row";
