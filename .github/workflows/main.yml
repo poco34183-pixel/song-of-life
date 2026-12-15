@@ -41,6 +41,7 @@ jobs:
                 fs.renameSync(path.join(songsDir, f), path.join(songsDir, safeName));
                 return {
                   name: f.replace(/\.mp3$/i, ""),
+                  file: "songs/" + safeName,
                   url: "songs/" + safeName
                 };
               });
