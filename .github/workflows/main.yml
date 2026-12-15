@@ -63,6 +63,41 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Enable background audio playback on Android
+        run: |
+          python3 - << 'EOF'
+          import os, glob
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+            with open(manifest_path, "r", encoding="utf-8") as f:
+              m = f.read()
+            perm = '<uses-permission android:name="android.permission.WAKE_LOCK" />'
+            if "WAKE_LOCK" not in m:
+              m = m.replace("<application", perm + "\n    <application", 1)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                f.write(m)
+
+          for ma in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
+            with open(ma, "r", encoding="utf-8") as f:
+              code = f.read()
+            if "setMediaPlaybackRequiresUserGesture" not in code and "extends BridgeActivity" in code:
+              code = code.replace(
+                "public class MainActivity extends BridgeActivity {}",
+                "public class MainActivity extends BridgeActivity {\n"
+                "    @Override\n"
+                "    public void onResume() {\n"
+                "        super.onResume();\n"
+                "        if (this.bridge != null && this.bridge.getWebView() != null) {\n"
+                "            this.bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);\n"
+                "        }\n"
+                "    }\n"
+                "}"
+              )
+              with open(ma, "w", encoding="utf-8") as f:
+                f.write(code)
+          EOF
+
       - name: Apply custom app icon
         run: |
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages -q pillow || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
