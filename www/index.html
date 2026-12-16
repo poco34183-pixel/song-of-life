@@ -1349,6 +1349,18 @@
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8), 0 0 34px rgba(251, 191, 36, 0.38);
     }
 
+    .np-disc-vinyl {
+      position: relative;
+    }
+
+    .np-disc-label-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
     .np-disc-hole {
       width: 24px;
       height: 24px;
@@ -2162,6 +2174,17 @@
     <div class="np-artwork-wrap">
       <div class="np-disc-emblem" id="npDiscEmblem">
         <div class="np-disc-vinyl">
+          <svg class="np-disc-label-svg" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <path id="npDiscTextPath" d="M 100,100 m -62,0 a 62,62 0 1,1 124,0 a 62,62 0 1,1 -124,0" />
+            </defs>
+            <text fill="#fbbf24" font-size="11" font-weight="700" letter-spacing="0.8" opacity="0.92">
+              <textPath href="#npDiscTextPath" startOffset="25%" text-anchor="middle">• บทเพลงแห่งชีวิต •</textPath>
+            </text>
+            <text fill="#fbbf24" font-size="11" font-weight="700" letter-spacing="0.8" opacity="0.92">
+              <textPath href="#npDiscTextPath" startOffset="75%" text-anchor="middle">• วัดป่าสักง่า •</textPath>
+            </text>
+          </svg>
           <div class="np-disc-hole"></div>
         </div>
         <svg class="np-note-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
