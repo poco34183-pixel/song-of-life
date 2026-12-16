@@ -563,7 +563,33 @@
       gap: 6px;
       transform-origin: center center;
       will-change: transform, opacity;
-      transition: transform 0.08s linear, opacity 0.08s linear;
+    }
+
+    .track-item {
+      position: relative;
+      overflow: hidden;
+    }
+
+    @keyframes goldRippleAnim {
+      0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0.85;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(3.2);
+        opacity: 0;
+      }
+    }
+
+    .gold-ripple {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(245, 158, 11, 0.25) 45%, transparent 72%);
+      pointer-events: none;
+      animation: goldRippleAnim 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      z-index: 1;
     }
 
     .track-item {
@@ -1210,14 +1236,22 @@
       z-index: 220;
       background: linear-gradient(180deg, #0a0b0e 0%, #000000 100%);
       color: #f8fafc;
-      display: none;
+      display: flex;
       flex-direction: column;
       padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
       overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(18px);
+      transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s ease;
     }
 
     .now-playing-screen.open {
-      display: flex;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
     }
 
     .np-topbar {
@@ -1520,15 +1554,23 @@
       z-index: 230;
       background: linear-gradient(180deg, #0a0b0e 0%, #000000 100%);
       color: #f8fafc;
-      display: none;
+      display: flex;
       flex-direction: column;
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
       overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(18px);
+      transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.26s ease;
     }
 
     .np-queue-screen.open {
-      display: flex;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
     }
 
     .npq-topbar {
@@ -1598,7 +1640,6 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       transform-origin: center center;
       will-change: transform, opacity;
-      transition: transform 0.08s linear, opacity 0.08s linear;
     }
 
     .npq-actions-left,
@@ -1671,6 +1712,7 @@
 
     .npq-row {
       position: relative;
+      overflow: hidden;
       z-index: 2;
       display: flex;
       align-items: center;
@@ -1683,7 +1725,7 @@
       color: #f8fafc;
       cursor: pointer;
       font-family: inherit;
-      transition: transform 0.22s ease;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.32s ease;
       touch-action: pan-y;
     }
 
@@ -3086,10 +3128,14 @@
       modalTitle.textContent = "เกี่ยวกับ บทเพลงแห่งชีวิต";
       modalBody.innerHTML = `
         แอปฟังธรรมะและบทเพลงแห่งชีวิต<br/>
-        • บทเพลงแห่งชีวิตหลัก 20 บทเพลง<br/>
-        • รองรับการปัดขวาเพื่อเปิดเมนู, บุ๊กมาร์ก, รายการโปรด และเพิ่มไฟล์ MP3 ส่วนตัวได้<br/><br/>
-        <span style="color:#fbbf24;font-weight:600;">จัดทำโดย วัดป่าสักง่า ต.ศิลา อ.หล่มเก่า จ.เพชรบูรณ์</span><br/>
-        <span style="color:#94a3b8;font-size:12px;">Developed by: Smajaro</span>
+        • มีบทเพลงแห่งชีวิตใน app สามารถฟังออฟไลน์ได้<br/>
+        • รองรับการปัดขวาเพื่อเปิดเมนู, บุ๊กมาร์ก, รายการโปรด และเพิ่มไฟล์ MP3 ส่วนตัวได้<br/>
+        <span style="color:#fbbf24;font-weight:600;">จัดทำโดย วัดป่าสักง่า ต.ศิลา อ.หล่มเก่า จ.เพชรบูรณ์</span><br/><br/>
+        <span style="color:#34d399;font-weight:600;">Line :วัดป่าสักง่า</span><br/>
+        กลุ่ม: line โอเพนแชท<br/>
+        : ธรรมะ ,คติธรรม<br/><br/>
+        <span style="color:#94a3b8;font-size:12px;">Developed by: Smajaro</span><br/><br/>
+        <span style="color:#cbd5e1;font-size:12px;font-weight:600;">เวอร์ชั่น 1.0</span>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ปิด</button>`;
       modalOverlay.classList.add("open");
@@ -3275,8 +3321,10 @@
           ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'
           : '<path d="M8 5v14l11-7z"/>';
       }
-      if (typeof npQueueScreen !== "undefined" && npQueueScreen && npQueueScreen.classList.contains("open")) {
-        renderNpQueue();
+      if (typeof npqList !== "undefined" && npqList) {
+        npqList.querySelectorAll(".npq-mini-cd").forEach((cd) => {
+          cd.classList.toggle("playing", isPlaying);
+        });
       }
       updateMediaSession(currentIndex >= 0 ? tracks[currentIndex] : null, isPlaying);
     }
@@ -3292,7 +3340,7 @@
       savePrefs();
       updateDrawerUI();
       updateNowPlayingBadges();
-      renderPlaylist();
+      syncActiveTrackUI();
     }
 
     favNowBtn.addEventListener("click", () => {
@@ -3346,6 +3394,55 @@
     window.addEventListener("resize", () => {
       applyWheelEffect(playlistEl, ".track-row");
     });
+
+    function spawnGoldRipple(el, evt) {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const x = evt && evt.clientX ? evt.clientX - rect.left : rect.width / 2;
+      const y = evt && evt.clientY ? evt.clientY - rect.top : rect.height / 2;
+      const ripple = document.createElement("span");
+      ripple.className = "gold-ripple";
+      ripple.style.left = x + "px";
+      ripple.style.top = y + "px";
+      el.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+    }
+
+    function syncActiveTrackUI() {
+      playlistEl.querySelectorAll(".track-item[data-track-idx]").forEach((btn) => {
+        const idx = parseInt(btn.dataset.trackIdx, 10);
+        const isAct = idx === currentIndex;
+        btn.classList.toggle("active", isAct);
+        const numEl = btn.querySelector(".track-num");
+        if (numEl) numEl.textContent = isAct ? "▶" : String(idx + 1);
+      });
+      if (typeof npqList !== "undefined" && npqList) {
+        npqMiniTitle.textContent = currentIndex >= 0 && tracks[currentIndex] ? tracks[currentIndex].name : "ยังไม่ได้เลือกเพลง";
+        npqList.querySelectorAll(".npq-row[data-track-idx]").forEach((row) => {
+          const idx = parseInt(row.dataset.trackIdx, 10);
+          const pos = row.dataset.pos || "";
+          const isAct = idx === currentIndex;
+          row.classList.toggle("active", isAct);
+          const oldSlot = row.querySelector(".npq-num-badge, .npq-mini-cd");
+          if (oldSlot) {
+            if (isAct && !oldSlot.classList.contains("npq-mini-cd")) {
+              const cd = document.createElement("div");
+              cd.className = "npq-mini-cd" + (!audio.paused ? " playing" : "");
+              cd.setAttribute("aria-label", "กำลังเล่น");
+              cd.innerHTML = '<div class="npq-mini-cd-hole"></div>';
+              oldSlot.replaceWith(cd);
+            } else if (!isAct && !oldSlot.classList.contains("npq-num-badge")) {
+              const badge = document.createElement("span");
+              badge.className = "npq-num-badge";
+              badge.textContent = pos;
+              oldSlot.replaceWith(badge);
+            } else if (isAct && oldSlot.classList.contains("npq-mini-cd")) {
+              oldSlot.classList.toggle("playing", !audio.paused);
+            }
+          }
+        });
+      }
+    }
 
     function renderPlaylist() {
       const q = searchQuery.trim().toLowerCase();
@@ -3439,12 +3536,14 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "track-item" + (originalIndex === currentIndex ? " active" : "");
+        btn.dataset.trackIdx = originalIndex;
         btn.innerHTML = `
           <span class="track-num">${originalIndex === currentIndex ? "▶" : originalIndex + 1}</span>
           <span class="track-name"></span>
         `;
         btn.querySelector(".track-name").textContent = track.name;
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          spawnGoldRipple(btn, e);
           const bm = bookmarks.find((b) => b.id === track.id);
           loadAndPlay(originalIndex, activeView === "bookmarks" && bm ? bm.time : 0);
           openNowPlaying();
@@ -3873,6 +3972,8 @@
         row.type = "button";
         row.className = "npq-row" + (i === currentIndex ? " active" : "");
         row.dataset.swipeState = "closed";
+        row.dataset.trackIdx = i;
+        row.dataset.pos = pos + 1;
         row.innerHTML = `
           <div class="npq-thumb">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
@@ -3929,7 +4030,7 @@
           }
         }, { passive: true });
 
-        row.addEventListener("click", () => {
+        row.addEventListener("click", (e) => {
           if (rSwiped) { rSwiped = false; return; }
           if (row.dataset.swipeState !== "closed") {
             row.style.transform = "translateX(0)";
@@ -3937,8 +4038,8 @@
             wrap.classList.remove("left-open", "right-open");
             return;
           }
+          spawnGoldRipple(row, e);
           loadAndPlay(i);
-          renderNpQueue();
         });
 
         wrap.appendChild(leftActions);
