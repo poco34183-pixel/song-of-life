@@ -1278,33 +1278,57 @@
 
     .np-disc-emblem {
       position: relative;
-      width: 180px;
-      height: 180px;
+      width: 204px;
+      height: 204px;
       display: flex;
       align-items: center;
       justify-content: center;
+      user-select: none;
+      touch-action: pan-y;
     }
 
-    .np-disc-svg {
-      width: 156px;
-      height: 156px;
-      color: #e2e8f0;
-      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
-      transition: transform 0.3s ease;
+    .np-disc-vinyl {
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, #fbbf24 0%, #d97706 16%, #78350f 18%, transparent 19%),
+        repeating-radial-gradient(circle at center, rgba(255, 255, 255, 0.06) 0px, rgba(255, 255, 255, 0.06) 1px, transparent 1px, transparent 5px),
+        conic-gradient(from 0deg, #05070c 0deg, #111827 32deg, rgba(251, 191, 36, 0.62) 58deg, rgba(245, 158, 11, 0.24) 76deg, #090d16 105deg, #05070c 180deg, #111827 212deg, rgba(251, 191, 36, 0.62) 238deg, rgba(245, 158, 11, 0.24) 256deg, #090d16 285deg, #05070c 360deg);
+      border: 2.5px solid rgba(251, 191, 36, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 22px rgba(251, 191, 36, 0.18);
+      animation: spin 4.5s linear infinite;
+      animation-play-state: paused;
+      will-change: transform;
+      transition: box-shadow 0.35s ease;
     }
 
-    .np-disc-emblem.playing .np-disc-svg {
-      animation: spin 10s linear infinite;
+    .np-disc-emblem.playing .np-disc-vinyl {
+      animation-play-state: running;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8), 0 0 34px rgba(251, 191, 36, 0.38);
+    }
+
+    .np-disc-hole {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0b0f19;
+      border: 2px solid #fbbf24;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
     }
 
     .np-note-svg {
       position: absolute;
-      right: 4px;
-      bottom: 6px;
-      width: 78px;
-      height: 78px;
-      color: #f8fafc;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+      right: 0;
+      bottom: 2px;
+      width: 56px;
+      height: 56px;
+      color: #fbbf24;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+      pointer-events: none;
     }
 
     .np-speed-bar {
@@ -1772,9 +1796,9 @@
 
     <div class="np-artwork-wrap">
       <div class="np-disc-emblem" id="npDiscEmblem">
-        <svg class="np-disc-svg" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M50 4C24.6 4 4 24.6 4 50s20.6 46 46 46 46-20.6 46-46S75.4 4 50 4zm0 62c-8.8 0-16-7.2-16-16s7.2-16 16-16 16 7.2 16 16-7.2 16-16 16zm0-24c-4.4 0-8 3.6-8 8s3.6 8 8 8 8-3.6 8-8-3.6-8-8-8z"/>
-        </svg>
+        <div class="np-disc-vinyl">
+          <div class="np-disc-hole"></div>
+        </div>
         <svg class="np-note-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 3v10.55A4 4 0 1 0 14 17V7h6v6.55A4 4 0 1 0 22 17V3H12z"/>
         </svg>
@@ -2343,6 +2367,7 @@
     }, { passive: true });
 
     document.addEventListener("touchend", (e) => {
+      if (nowPlayingScreen.classList.contains("open") || settingsScreen.classList.contains("open")) return;
       if (ignoreSwipe || !e.changedTouches || !e.changedTouches[0]) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
@@ -3313,6 +3338,33 @@
     function closeNowPlaying() {
       nowPlayingScreen.classList.remove("open");
     }
+
+    let npTouchStartX = 0;
+    let npTouchStartY = 0;
+    let npIgnoreSwipe = false;
+
+    nowPlayingScreen.addEventListener("touchstart", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.closest("button"))) {
+        npIgnoreSwipe = true;
+        return;
+      }
+      npIgnoreSwipe = false;
+      npTouchStartX = e.touches[0].clientX;
+      npTouchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    nowPlayingScreen.addEventListener("touchend", (e) => {
+      if (npIgnoreSwipe || !e.changedTouches || !e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - npTouchStartX;
+      const dy = e.changedTouches[0].clientY - npTouchStartY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        if (dx > 0) {
+          prevBtn.click();
+        } else {
+          nextBtn.click();
+        }
+      }
+    }, { passive: true });
 
     discEl.addEventListener("click", openNowPlaying);
     document.querySelector(".player-meta").addEventListener("click", openNowPlaying);
