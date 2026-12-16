@@ -3520,8 +3520,20 @@
         list = list.filter(({ track }) => favoriteIds.includes(track.id));
       } else if (activeView === "bookmarks") {
         list = list.filter(({ track }) => bookmarks.some((b) => b.id === track.id));
-      } else if (activeView === "queue" && currentIndex >= 0) {
-        list = [...list.slice(currentIndex), ...list.slice(0, currentIndex)];
+      } else if (activeView === "queue") {
+        if (queuedNextTrackIds.length > 0) {
+          const queuedItems = queuedNextTrackIds
+            .map((id) => list.find(({ track }) => track.id === id))
+            .filter(Boolean);
+          const rest = list.filter(({ track }) => !queuedNextTrackIds.includes(track.id));
+          const orderedRest = currentIndex >= 0
+            ? [...rest.slice(Math.max(0, rest.findIndex(({ originalIndex }) => originalIndex === currentIndex))), ...rest.slice(0, Math.max(0, rest.findIndex(({ originalIndex }) => originalIndex === currentIndex)))]
+            : rest;
+          const nowItem = orderedRest.length > 0 && orderedRest[0].originalIndex === currentIndex ? [orderedRest.shift()] : [];
+          list = [...nowItem, ...queuedItems, ...orderedRest];
+        } else if (currentIndex >= 0) {
+          list = [...list.slice(currentIndex), ...list.slice(0, currentIndex)];
+        }
       } else if (activeView.startsWith("playlist:")) {
         const plName = activeView.slice("playlist:".length);
         if (plName !== "Default") {
@@ -4005,7 +4017,7 @@
           </div>
           <div class="npq-row-info">
             <div class="npq-row-name"></div>
-            <div class="npq-row-artist">วัดป่าสักง่า</div>
+            <div class="npq-row-artist">วัดป่าสักง่า${favoriteIds.includes(t.id) ? " • ❤️" : ""}${bookmarks.some((b) => b.id === t.id) ? " • 🔖" : ""}${queuedNextTrackIds.includes(t.id) ? " • ในคิว" : ""}</div>
           </div>
           ${i === currentIndex ? `<div class="npq-mini-cd ${!audio.paused ? 'playing' : ''}" aria-label="กำลังเล่น"><div class="npq-mini-cd-hole"></div></div>` : `<span class="npq-num-badge">${pos + 1}</span>`}
         `;
@@ -4075,13 +4087,26 @@
             const act = btn.dataset.act;
             closeAllNpqSwipes();
             if (act === "playlist") openSendToPlaylistModal(t);
-            else if (act === "fav") { toggleFavorite(t.id); renderNpQueue(); }
+            else if (act === "fav") {
+              toggleFavorite(t.id);
+              renderPlaylist();
+              renderNpQueue();
+            }
             else if (act === "bookmark") {
-              const tm = i === currentIndex ? audio.currentTime : 0;
-              bookmarks.unshift({ id: t.id, name: t.name, time: tm });
+              const existingIdx = bookmarks.findIndex((b) => b.id === t.id);
+              if (existingIdx !== -1) {
+                bookmarks.splice(existingIdx, 1);
+                showToast(`ลบบุ๊กมาร์ก "${t.name}" แล้ว`);
+              } else {
+                const tm = i === currentIndex ? audio.currentTime : 0;
+                bookmarks.unshift({ id: t.id, name: t.name, time: tm });
+                showToast(`เพิ่มบุ๊กมาร์ก "${t.name}" แล้ว`);
+              }
               savePrefs();
               updateDrawerUI();
-              showToast(`บุ๊กมาร์ก "${t.name}" แล้ว`);
+              updateNowPlayingBadges();
+              if (activeView === "bookmarks") renderPlaylist();
+              renderNpQueue();
             }
             else if (act === "info") openTrackMenu(i);
             else if (act === "delete") {
@@ -4101,8 +4126,15 @@
               showToast(`เตรียมเล่น "${t.name}" เป็นเพลงถัดไป`);
             }
             else if (act === "queue") {
-              if (!queuedNextTrackIds.includes(t.id)) queuedNextTrackIds.push(t.id);
-              showToast(`เพิ่ม "${t.name}" ลงคิวแล้ว (คิว ${queuedNextTrackIds.length} เพลง)`);
+              if (queuedNextTrackIds.includes(t.id)) {
+                queuedNextTrackIds = queuedNextTrackIds.filter((id) => id !== t.id);
+                showToast(`นำ "${t.name}" ออกจากคิวแล้ว`);
+              } else {
+                queuedNextTrackIds.push(t.id);
+                showToast(`เพิ่ม "${t.name}" ลงคิวแล้ว (คิว ${queuedNextTrackIds.length} เพลง)`);
+              }
+              if (activeView === "queue") renderPlaylist();
+              renderNpQueue();
             }
             else if (act === "playnow") {
               loadAndPlay(i);
