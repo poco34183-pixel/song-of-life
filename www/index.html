@@ -1731,14 +1731,15 @@
     .mini-fullscreen-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px 8px;
+      gap: 2px;
+      padding: 1.5px 5px;
       border-radius: 999px;
       border: 1px solid rgba(251, 191, 36, 0.38);
       background: rgba(251, 191, 36, 0.12);
       color: #fbbf24;
-      font-size: 10.5px;
+      font-size: 7.5px;
       font-weight: 600;
+      line-height: 1.15;
       font-family: inherit;
       white-space: nowrap;
       flex-shrink: 0;
@@ -2344,13 +2345,6 @@
           <div class="song-title" id="songTitle">ยังไม่ได้เลือกเพลง</div>
           <div class="song-status" id="songStatus">เลือกเพลงจากรายการด้านล่างเพื่อเริ่มฟัง</div>
         </div>
-        <button type="button" class="mini-fullscreen-btn" id="openFullPlayerBtn" title="แตะเพื่อเต็มจอ" aria-label="แตะเพื่อเต็มจอ">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-          </svg>
-          <span>แตะเพื่อเต็มจอ</span>
-        </button>
         <div class="player-quick-actions">
           <button type="button" class="mini-action-btn" id="bookmarkNowBtn" title="บุ๊กมาร์กเพลงนี้" aria-label="บุ๊กมาร์กเพลงนี้">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -2379,13 +2373,13 @@
           </div>
         </div>
 
-        <div class="volume-row">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <button type="button" class="mini-fullscreen-btn" id="openFullPlayerBtn" title="แตะเพื่อเต็มจอ" aria-label="แตะเพื่อเต็มจอ" style="align-self: flex-start; margin-top: 2px;">
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
           </svg>
-          <input type="range" id="volumeBar" min="0" max="1" step="0.05" value="0.8" aria-label="ระดับเสียง" />
-        </div>
+          <span>แตะเพื่อเต็มจอ</span>
+        </button>
       </div>
 
       <div class="player-bottom-row">
@@ -2571,7 +2565,6 @@
     const repeatBtn = document.getElementById("repeatBtn");
     const repeatBadge = document.getElementById("repeatBadge");
     const progressBar = document.getElementById("progressBar");
-    const volumeBar = document.getElementById("volumeBar");
     const currentTimeEl = document.getElementById("currentTime");
     const durationTimeEl = document.getElementById("durationTime");
     const searchInput = document.getElementById("searchInput");
@@ -3920,14 +3913,8 @@
       audio.currentTime = (npProgressBar.value / 100) * audio.duration;
     });
 
-    volumeBar.addEventListener("input", () => {
-      audio.volume = volumeBar.value;
-      npVolumeBar.value = volumeBar.value;
-    });
-
     npVolumeBar.addEventListener("input", () => {
       audio.volume = npVolumeBar.value;
-      volumeBar.value = npVolumeBar.value;
     });
     audio.addEventListener("ended", () => playNextTrack(true));
 
