@@ -3955,6 +3955,56 @@
       });
     }
 
+    function openQueueModal() {
+      modalTitle.textContent = `คิวเพลงถัดไป (${queuedNextTrackIds.length} เพลง)`;
+      modalBody.innerHTML = "";
+      if (queuedNextTrackIds.length === 0) {
+        modalBody.textContent = "ยังไม่มีเพลงในคิว";
+      } else {
+        const listWrap = document.createElement("div");
+        listWrap.className = "playlist-pick-list";
+        queuedNextTrackIds.forEach((qId, idx) => {
+          const tIdx = tracks.findIndex((x) => x.id === qId);
+          if (tIdx === -1) return;
+          const itemBtn = document.createElement("button");
+          itemBtn.type = "button";
+          itemBtn.className = "playlist-pick-item";
+          itemBtn.innerHTML = `<span></span><span style="font-size:11px;color:#fbbf24;">เล่น</span>`;
+          itemBtn.querySelector("span").textContent = `${idx + 1}. ${tracks[tIdx].name}`;
+          itemBtn.addEventListener("click", () => {
+            queuedNextTrackIds.splice(idx, 1);
+            closeModal();
+            loadAndPlay(tIdx);
+            renderNpQueue();
+          });
+          listWrap.appendChild(itemBtn);
+        });
+        modalBody.appendChild(listWrap);
+      }
+      modalActions.innerHTML = "";
+      if (queuedNextTrackIds.length > 0) {
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "modal-btn modal-btn-cancel";
+        clearBtn.textContent = "ล้างคิว";
+        clearBtn.onclick = () => {
+          queuedNextTrackIds = [];
+          closeModal();
+          if (activeView === "queue") renderPlaylist();
+          renderNpQueue();
+          showToast("ล้างคิวเพลงแล้ว");
+        };
+        modalActions.appendChild(clearBtn);
+      }
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "modal-btn modal-btn-ok";
+      closeBtn.textContent = "ปิด";
+      closeBtn.onclick = closeModal;
+      modalActions.appendChild(closeBtn);
+      modalOverlay.classList.add("open");
+    }
+
     function renderNpQueue() {
       const visible = tracks
         .map((t, i) => ({ t, i }))
@@ -4017,7 +4067,7 @@
           </div>
           <div class="npq-row-info">
             <div class="npq-row-name"></div>
-            <div class="npq-row-artist">วัดป่าสักง่า${favoriteIds.includes(t.id) ? " • ❤️" : ""}${bookmarks.some((b) => b.id === t.id) ? " • 🔖" : ""}${queuedNextTrackIds.includes(t.id) ? " • ในคิว" : ""}</div>
+            <div class="npq-row-artist">วัดป่าสักง่า${favoriteIds.includes(t.id) ? " • ❤️" : ""}${bookmarks.some((b) => b.id === t.id) ? " • 🔖" : ""}${queuedNextTrackIds[0] === t.id ? " • ถัดไป" : (queuedNextTrackIds.includes(t.id) ? ` • คิว #${queuedNextTrackIds.indexOf(t.id) + 1}` : "")}</div>
           </div>
           ${i === currentIndex ? `<div class="npq-mini-cd ${!audio.paused ? 'playing' : ''}" aria-label="กำลังเล่น"><div class="npq-mini-cd-hole"></div></div>` : `<span class="npq-num-badge">${pos + 1}</span>`}
         `;
@@ -4123,18 +4173,18 @@
             }
             else if (act === "playnext") {
               queuedNextTrackIds = [t.id, ...queuedNextTrackIds.filter((id) => id !== t.id)];
-              showToast(`เตรียมเล่น "${t.name}" เป็นเพลงถัดไป`);
+              if (activeView === "queue") renderPlaylist();
+              renderNpQueue();
+              showToast(`ตั้ง "${t.name}" เป็นเพลงถัดไปแล้ว`);
             }
             else if (act === "queue") {
-              if (queuedNextTrackIds.includes(t.id)) {
-                queuedNextTrackIds = queuedNextTrackIds.filter((id) => id !== t.id);
-                showToast(`นำ "${t.name}" ออกจากคิวแล้ว`);
-              } else {
+              if (!queuedNextTrackIds.includes(t.id)) {
                 queuedNextTrackIds.push(t.id);
-                showToast(`เพิ่ม "${t.name}" ลงคิวแล้ว (คิว ${queuedNextTrackIds.length} เพลง)`);
+                showToast(`เพิ่ม "${t.name}" ลงคิวแล้ว (${queuedNextTrackIds.length} เพลง)`);
               }
               if (activeView === "queue") renderPlaylist();
               renderNpQueue();
+              openQueueModal();
             }
             else if (act === "playnow") {
               loadAndPlay(i);
