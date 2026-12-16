@@ -9,6 +9,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -104,10 +105,22 @@
     }
 
     .header h1 {
-      font-size: 22px;
+      font-size: 18px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
       color: #ffffff;
+      text-shadow: 0 1px 8px rgba(251, 191, 36, 0.28);
+      line-height: 1.15;
+    }
+
+    .lai-thai-ornament {
+      display: block;
+      width: 210px;
+      max-width: 100%;
+      height: 28px;
+      margin: -2px auto 2px;
+      filter: drop-shadow(0 2px 6px rgba(251, 191, 36, 0.45));
+      pointer-events: none;
     }
 
     .header p {
@@ -562,6 +575,56 @@
       align-items: center;
       gap: 6px;
       transform-origin: center center;
+      will-change: transform, opacity;
+    }
+
+    .track-row.wheel-red-flash .track-item {
+      border-color: rgba(239, 68, 68, 0.88);
+      background: rgba(239, 68, 68, 0.18);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.42);
+    }
+
+    .red-touch-ripple {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.65) 0%, rgba(220, 38, 38, 0.28) 45%, transparent 72%);
+      pointer-events: none;
+      animation: goldRippleAnim 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      z-index: 1;
+    }
+
+    @keyframes goldBurstAnim {
+      0% {
+        transform: translate(-50%, -50%) scale(0.18);
+        opacity: 0.95;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1.45);
+        opacity: 0;
+      }
+    }
+
+    button, [role="button"], a, input, select, textarea, label {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus:not(:focus-visible),
+    [role="button"]:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    .global-gold-burst {
+      position: fixed;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(254, 202, 202, 0.95) 0%, rgba(239, 68, 68, 0.72) 38%, rgba(220, 38, 38, 0.28) 65%, transparent 80%);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+      pointer-events: none;
+      z-index: 9999;
+      animation: goldBurstAnim 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform, opacity;
     }
 
@@ -2450,8 +2513,60 @@
       </button>
 
       <div class="header">
-        <span class="badge">จัดทำขึ้นโดย วัดป่าสักง่า</span>
         <h1>บทเพลงแห่งชีวิต</h1>
+        <svg class="lai-thai-ornament" viewBox="0 0 360 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="thaiGoldLine" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#fde047" stop-opacity="0.75"/>
+              <stop offset="25%" stop-color="#fbbf24"/>
+              <stop offset="50%" stop-color="#fef08a"/>
+              <stop offset="75%" stop-color="#fbbf24"/>
+              <stop offset="100%" stop-color="#fde047" stop-opacity="0.75"/>
+            </linearGradient>
+          </defs>
+          <!-- กลาง: ดอกประจำยามและปมลายเส้นเล็ก -->
+          <path d="M180 22 L187 30 L180 38 L173 30 Z" stroke="url(#thaiGoldLine)" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M180 25.5 L183.5 30 L180 34.5 L176.5 30 Z" stroke="#fef08a" stroke-width="0.9" stroke-linejoin="round"/>
+          <circle cx="180" cy="30" r="1.2" fill="#fef08a"/>
+
+          <!-- ซ้าย: เส้นลายกนกอ่อนช้อยดั่งลายดินสอ -->
+          <g stroke="url(#thaiGoldLine)" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M172 30 C152 24, 132 25, 112 34 C88 44, 58 42, 34 25 C22 16, 15 11, 8 12" stroke-width="1.4"/>
+            <path d="M172 32 C152 29, 134 31, 114 39 C88 49, 58 47, 32 30 C21 22, 16 18, 12 15" stroke-width="0.95" opacity="0.85"/>
+            <!-- เปลวกนกซ้ายบน -->
+            <path d="M164 26 C150 18, 138 17, 128 22 C137 21, 147 23, 157 27" stroke-width="1.15"/>
+            <path d="M126 28 C110 17, 94 14, 80 18 C92 20, 102 24, 112 30" stroke-width="1.15"/>
+            <path d="M84 31 C68 18, 52 13, 36 14 C49 18, 59 24, 68 31" stroke-width="1.1"/>
+            <path d="M46 27 C34 15, 24 10, 14 9 C22 14, 28 20, 34 26" stroke-width="1.0"/>
+            <!-- ยอดขมวดกนกซ้ายล่าง -->
+            <path d="M148 34 C136 42, 122 45, 110 42 C119 41, 128 38, 136 34" stroke-width="1.0"/>
+            <path d="M104 42 C88 50, 70 50, 56 43 C68 45, 81 44, 92 40" stroke-width="1.0"/>
+            <path d="M62 43 C48 46, 36 42, 26 32" stroke-width="0.95"/>
+            <!-- เส้นฝอยอ่อนช้อย -->
+            <path d="M138 20 C133 15, 127 14, 122 16" stroke-width="0.8" opacity="0.8"/>
+            <path d="M94 16 C88 11, 81 10, 75 12" stroke-width="0.8" opacity="0.8"/>
+            <path d="M54 15 C48 9, 41 8, 35 10" stroke-width="0.8" opacity="0.8"/>
+          </g>
+
+          <!-- ขวา: เส้นลายกนกอ่อนช้อยดั่งลายดินสอ (สมมาตร) -->
+          <g stroke="url(#thaiGoldLine)" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M188 30 C208 24, 228 25, 248 34 C272 44, 302 42, 326 25 C338 16, 345 11, 352 12" stroke-width="1.4"/>
+            <path d="M188 32 C208 29, 226 31, 246 39 C272 49, 302 47, 328 30 C339 22, 344 18, 348 15" stroke-width="0.95" opacity="0.85"/>
+            <!-- เปลวกนกขวาบน -->
+            <path d="M196 26 C210 18, 222 17, 232 22 C223 21, 213 23, 203 27" stroke-width="1.15"/>
+            <path d="M234 28 C250 17, 266 14, 280 18 C268 20, 258 24, 248 30" stroke-width="1.15"/>
+            <path d="M276 31 C292 18, 308 13, 324 14 C311 18, 301 24, 292 31" stroke-width="1.1"/>
+            <path d="M314 27 C326 15, 336 10, 346 9 C338 14, 332 20, 326 26" stroke-width="1.0"/>
+            <!-- ยอดขมวดกนกขวาล่าง -->
+            <path d="M212 34 C224 42, 238 45, 250 42 C241 41, 232 38, 224 34" stroke-width="1.0"/>
+            <path d="M256 42 C272 50, 290 50, 304 43 C292 45, 279 44, 268 40" stroke-width="1.0"/>
+            <path d="M298 43 C312 46, 324 42, 334 32" stroke-width="0.95"/>
+            <!-- เส้นฝอยอ่อนช้อย -->
+            <path d="M222 20 C227 15, 233 14, 238 16" stroke-width="0.8" opacity="0.8"/>
+            <path d="M266 16 C272 11, 279 10, 285 12" stroke-width="0.8" opacity="0.8"/>
+            <path d="M306 15 C312 9, 319 8, 325 10" stroke-width="0.8" opacity="0.8"/>
+          </g>
+        </svg>
         <p id="viewSubtitle">ปัดขวาหรือกด ☰ เพื่อเปิดเมนู</p>
       </div>
 
@@ -3438,12 +3553,66 @@
     }
 
     let wheelRaf = null;
+    let touchRedTimer = null;
+    let lastRedRow = null;
+    let lastRedRippleTime = 0;
+
+    function flashRedAtTouch(clientX, clientY) {
+      const el = document.elementFromPoint(clientX, clientY);
+      const row = el ? el.closest(".track-row") : null;
+      if (!row || !playlistEl.contains(row)) return;
+      if (lastRedRow && lastRedRow !== row) {
+        lastRedRow.classList.remove("wheel-red-flash");
+      }
+      row.classList.add("wheel-red-flash");
+      lastRedRow = row;
+
+      const now = Date.now();
+      const item = row.querySelector(".track-item");
+      if (item && now - lastRedRippleTime > 120) {
+        lastRedRippleTime = now;
+        const rect = item.getBoundingClientRect();
+        const ripple = document.createElement("span");
+        ripple.className = "red-touch-ripple";
+        ripple.style.left = (clientX - rect.left) + "px";
+        ripple.style.top = (clientY - rect.top) + "px";
+        item.appendChild(ripple);
+        ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+      }
+
+      clearTimeout(touchRedTimer);
+      touchRedTimer = setTimeout(() => {
+        if (lastRedRow) lastRedRow.classList.remove("wheel-red-flash");
+        lastRedRow = null;
+      }, 220);
+    }
+
     playlistEl.addEventListener("scroll", () => {
       if (wheelRaf) return;
       wheelRaf = requestAnimationFrame(() => {
         wheelRaf = null;
         applyWheelEffect(playlistEl, ".track-row");
       });
+    }, { passive: true });
+
+    playlistEl.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches[0]) {
+        flashRedAtTouch(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    playlistEl.addEventListener("touchmove", (e) => {
+      if (e.touches && e.touches[0]) {
+        flashRedAtTouch(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    playlistEl.addEventListener("touchend", () => {
+      clearTimeout(touchRedTimer);
+      touchRedTimer = setTimeout(() => {
+        if (lastRedRow) lastRedRow.classList.remove("wheel-red-flash");
+        lastRedRow = null;
+      }, 150);
     }, { passive: true });
 
     window.addEventListener("resize", () => {
@@ -4663,6 +4832,35 @@
     }
 
     initApp();
+
+    // เอฟเฟคแสงวาบสีทองที่ปลายนิ้วสัมผัสทุกไอคอนและปุ่มในแอป
+    let lastGoldBurstTime = 0;
+    function spawnGlobalGoldBurst(clientX, clientY) {
+      const now = Date.now();
+      if (now - lastGoldBurstTime < 60) return;
+      lastGoldBurstTime = now;
+      const burst = document.createElement("span");
+      burst.className = "global-gold-burst";
+      burst.style.left = clientX + "px";
+      burst.style.top = clientY + "px";
+      document.body.appendChild(burst);
+      burst.addEventListener("animationend", () => burst.remove(), { once: true });
+    }
+
+    const GOLD_TOUCH_SELECTOR = "button, [role='button'], .drawer-item, .settings-row, .aimp-menu-item, .npq-mini-left, .player-meta, .disc";
+    document.addEventListener("touchstart", (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      const target = e.target && e.target.closest ? e.target.closest(GOLD_TOUCH_SELECTOR) : null;
+      if (!target || target.classList.contains("track-item")) return;
+      spawnGlobalGoldBurst(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    document.addEventListener("mousedown", (e) => {
+      if (Date.now() - lastGoldBurstTime < 350) return;
+      const target = e.target && e.target.closest ? e.target.closest(GOLD_TOUCH_SELECTOR) : null;
+      if (!target || target.classList.contains("track-item")) return;
+      spawnGlobalGoldBurst(e.clientX, e.clientY);
+    }, { passive: true });
   </script>
 </body>
 </html>
