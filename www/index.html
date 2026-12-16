@@ -1592,27 +1592,68 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    .npq-row {
+    .npq-row-wrap {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       transform-origin: center center;
       will-change: transform, opacity;
       transition: transform 0.08s linear, opacity 0.08s linear;
+    }
+
+    .npq-actions-left,
+    .npq-actions-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: stretch;
+      z-index: 1;
+    }
+
+    .npq-actions-left {
+      left: 0;
+    }
+
+    .npq-actions-right {
+      right: 0;
+    }
+
+    .npq-swipe-btn {
+      width: 44px;
+      border: none;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .npq-swipe-btn:active {
+      filter: brightness(1.15);
+    }
+
+    .npq-row {
+      position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       gap: 12px;
       width: 100%;
-      background: transparent;
+      background: #06070a;
       border: none;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       padding: 10px 6px;
       text-align: left;
       color: #f8fafc;
       cursor: pointer;
       font-family: inherit;
+      transition: transform 0.22s ease;
+      touch-action: pan-y;
     }
 
     .npq-row.active {
-      background: rgba(251, 191, 36, 0.1);
-      border-radius: 10px;
+      background: #14120a;
     }
 
     .npq-thumb {
@@ -3723,6 +3764,15 @@
     const npqPlayIcon = document.getElementById("npqPlayIcon");
     const npqNextBtn = document.getElementById("npqNextBtn");
 
+    function closeAllNpqSwipes(exceptRow = null) {
+      npqList.querySelectorAll(".npq-row").forEach((r) => {
+        if (r !== exceptRow) {
+          r.style.transform = "translateX(0)";
+          r.dataset.swipeState = "closed";
+        }
+      });
+    }
+
     function renderNpQueue() {
       const visible = tracks
         .map((t, i) => ({ t, i }))
@@ -3731,9 +3781,50 @@
       npqMiniTitle.textContent = currentIndex >= 0 && tracks[currentIndex] ? tracks[currentIndex].name : "ยังไม่ได้เลือกเพลง";
       npqList.innerHTML = "";
       visible.forEach(({ t, i }, pos) => {
+        const wrap = document.createElement("div");
+        wrap.className = "npq-row-wrap";
+
+        const leftActions = document.createElement("div");
+        leftActions.className = "npq-actions-left";
+        leftActions.innerHTML = `
+          <button type="button" class="npq-swipe-btn" data-act="playlist" style="background:#eab308;" title="ส่งไปยังเพลย์ลิสต์" aria-label="ส่งไปยังเพลย์ลิสต์">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </button>
+          <button type="button" class="npq-swipe-btn" data-act="fav" style="background:#f59e0b;" title="รายการโปรด" aria-label="รายการโปรด">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${favoriteIds.includes(t.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </button>
+          <button type="button" class="npq-swipe-btn" data-act="bookmark" style="background:#06b6d4;" title="บุ๊กมาร์ก" aria-label="บุ๊กมาร์ก">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button type="button" class="npq-swipe-btn" data-act="info" style="background:#2563eb;" title="ข้อมูล/เมนูเพลง" aria-label="ข้อมูลเพลง">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <button type="button" class="npq-swipe-btn" data-act="delete" style="background:#ef4444;" title="ลบเพลง" aria-label="ลบเพลง">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        `;
+
+        const rightActions = document.createElement("div");
+        rightActions.className = "npq-actions-right";
+        rightActions.innerHTML = `
+          <button type="button" class="npq-swipe-btn" data-act="playnext" style="background:#bae6fd;color:#0369a1;" title="เล่นถัดไป" aria-label="เล่นถัดไป">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          </button>
+          <button type="button" class="npq-swipe-btn" data-act="queue" style="background:#38bdf8;" title="เพิ่มลงคิว" aria-label="เพิ่มลงคิว">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/></svg>
+          </button>
+          <button type="button" class="npq-swipe-btn" data-act="playlist" style="background:#06b6d4;" title="ส่งไปยังเพลย์ลิสต์" aria-label="ส่งไปยังเพลย์ลิสต์">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          </button>
+          <button type="button" class="npq-swipe-btn" data-act="playnow" style="background:#0284c7;" title="เล่นทันที" aria-label="เล่นทันที">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </button>
+        `;
+
         const row = document.createElement("button");
         row.type = "button";
         row.className = "npq-row" + (i === currentIndex ? " active" : "");
+        row.dataset.swipeState = "closed";
         row.innerHTML = `
           <div class="npq-thumb">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
@@ -3747,13 +3838,100 @@
           <span class="npq-num-badge">${i === currentIndex ? "▶" : pos + 1}</span>
         `;
         row.querySelector(".npq-row-name").textContent = t.name;
+
+        let rStartX = 0;
+        let rStartY = 0;
+        let rSwiped = false;
+        row.addEventListener("touchstart", (e) => {
+          rStartX = e.touches[0].clientX;
+          rStartY = e.touches[0].clientY;
+          rSwiped = false;
+        }, { passive: true });
+
+        row.addEventListener("touchend", (e) => {
+          if (!e.changedTouches || !e.changedTouches[0]) return;
+          const dx = e.changedTouches[0].clientX - rStartX;
+          const dy = e.changedTouches[0].clientY - rStartY;
+          if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            rSwiped = true;
+            closeAllNpqSwipes(row);
+            if (dx > 0) {
+              if (row.dataset.swipeState === "right-open") {
+                row.style.transform = "translateX(0)";
+                row.dataset.swipeState = "closed";
+              } else {
+                row.style.transform = "translateX(220px)";
+                row.dataset.swipeState = "left-open";
+              }
+            } else {
+              if (row.dataset.swipeState === "left-open") {
+                row.style.transform = "translateX(0)";
+                row.dataset.swipeState = "closed";
+              } else {
+                row.style.transform = "translateX(-176px)";
+                row.dataset.swipeState = "right-open";
+              }
+            }
+          }
+        }, { passive: true });
+
         row.addEventListener("click", () => {
+          if (rSwiped) { rSwiped = false; return; }
+          if (row.dataset.swipeState !== "closed") {
+            row.style.transform = "translateX(0)";
+            row.dataset.swipeState = "closed";
+            return;
+          }
           loadAndPlay(i);
           renderNpQueue();
         });
-        npqList.appendChild(row);
+
+        wrap.querySelectorAll(".npq-swipe-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const act = btn.dataset.act;
+            closeAllNpqSwipes();
+            if (act === "playlist") openSendToPlaylistModal(t);
+            else if (act === "fav") { toggleFavorite(t.id); renderNpQueue(); }
+            else if (act === "bookmark") {
+              const tm = i === currentIndex ? audio.currentTime : 0;
+              bookmarks.unshift({ id: t.id, name: t.name, time: tm });
+              savePrefs();
+              updateDrawerUI();
+              showToast(`บุ๊กมาร์ก "${t.name}" แล้ว`);
+            }
+            else if (act === "info") openTrackMenu(i);
+            else if (act === "delete") {
+              if (t.isBuiltIn) {
+                if (!hiddenTrackIds.includes(t.id)) hiddenTrackIds.push(t.id);
+                savePrefs();
+                renderPlaylist();
+                renderNpQueue();
+                showToast("ซ่อนเพลงออกจากรายการแล้ว");
+              } else {
+                removeTrack(i);
+                renderNpQueue();
+              }
+            }
+            else if (act === "playnext") {
+              showToast(`เตรียมเล่น "${t.name}" เป็นเพลงถัดไป`);
+            }
+            else if (act === "queue") {
+              showToast(`เพิ่ม "${t.name}" ลงคิวแล้ว`);
+            }
+            else if (act === "playnow") {
+              loadAndPlay(i);
+              renderNpQueue();
+            }
+          });
+        });
+
+        wrap.appendChild(leftActions);
+        wrap.appendChild(rightActions);
+        wrap.appendChild(row);
+        npqList.appendChild(wrap);
       });
-      requestAnimationFrame(() => applyWheelEffect(npqList, ".npq-row"));
+      requestAnimationFrame(() => applyWheelEffect(npqList, ".npq-row-wrap"));
     }
 
     function openNpQueue() {
@@ -3770,7 +3948,7 @@
       if (npqWheelRaf) return;
       npqWheelRaf = requestAnimationFrame(() => {
         npqWheelRaf = null;
-        applyWheelEffect(npqList, ".npq-row");
+        applyWheelEffect(npqList, ".npq-row-wrap");
       });
     }, { passive: true });
 
