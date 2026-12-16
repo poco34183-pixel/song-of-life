@@ -113,16 +113,6 @@
       line-height: 1.15;
     }
 
-    .lai-thai-ornament {
-      display: block;
-      width: 210px;
-      max-width: 100%;
-      height: 28px;
-      margin: -2px auto 2px;
-      filter: drop-shadow(0 2px 6px rgba(251, 191, 36, 0.45));
-      pointer-events: none;
-    }
-
     .header p {
       font-size: 12px;
       color: #94a3b8;
@@ -145,8 +135,8 @@
       background: #0d0e12;
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 16px;
-      padding: 18px 14px 20px;
-      min-height: 196px;
+      padding: 22px 14px 26px;
+      min-height: 236px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -622,14 +612,14 @@
 
     .global-gold-burst {
       position: fixed;
-      width: 116px;
-      height: 116px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(239, 68, 68, 0.44) 0%, rgba(239, 68, 68, 0.24) 34%, rgba(220, 38, 38, 0.08) 62%, transparent 82%);
-      filter: blur(7px);
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.52) 0%, rgba(251, 191, 36, 0.32) 36%, rgba(245, 158, 11, 0.1) 64%, transparent 82%);
+      filter: blur(5px);
       pointer-events: none;
       z-index: 9999;
-      animation: goldBurstAnim 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: goldBurstAnim 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       will-change: transform, opacity;
     }
 
@@ -2520,59 +2510,6 @@
 
       <div class="header">
         <h1>บทเพลงแห่งชีวิต</h1>
-        <svg class="lai-thai-ornament" viewBox="0 0 360 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="thaiGoldLine" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#fde047" stop-opacity="0.75"/>
-              <stop offset="25%" stop-color="#fbbf24"/>
-              <stop offset="50%" stop-color="#fef08a"/>
-              <stop offset="75%" stop-color="#fbbf24"/>
-              <stop offset="100%" stop-color="#fde047" stop-opacity="0.75"/>
-            </linearGradient>
-          </defs>
-          <!-- กลาง: ดอกประจำยามและปมลายเส้นเล็ก -->
-          <path d="M180 22 L187 30 L180 38 L173 30 Z" stroke="url(#thaiGoldLine)" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M180 25.5 L183.5 30 L180 34.5 L176.5 30 Z" stroke="#fef08a" stroke-width="0.9" stroke-linejoin="round"/>
-          <circle cx="180" cy="30" r="1.2" fill="#fef08a"/>
-
-          <!-- ซ้าย: เส้นลายกนกอ่อนช้อยดั่งลายดินสอ -->
-          <g stroke="url(#thaiGoldLine)" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M172 30 C152 24, 132 25, 112 34 C88 44, 58 42, 34 25 C22 16, 15 11, 8 12" stroke-width="1.4"/>
-            <path d="M172 32 C152 29, 134 31, 114 39 C88 49, 58 47, 32 30 C21 22, 16 18, 12 15" stroke-width="0.95" opacity="0.85"/>
-            <!-- เปลวกนกซ้ายบน -->
-            <path d="M164 26 C150 18, 138 17, 128 22 C137 21, 147 23, 157 27" stroke-width="1.15"/>
-            <path d="M126 28 C110 17, 94 14, 80 18 C92 20, 102 24, 112 30" stroke-width="1.15"/>
-            <path d="M84 31 C68 18, 52 13, 36 14 C49 18, 59 24, 68 31" stroke-width="1.1"/>
-            <path d="M46 27 C34 15, 24 10, 14 9 C22 14, 28 20, 34 26" stroke-width="1.0"/>
-            <!-- ยอดขมวดกนกซ้ายล่าง -->
-            <path d="M148 34 C136 42, 122 45, 110 42 C119 41, 128 38, 136 34" stroke-width="1.0"/>
-            <path d="M104 42 C88 50, 70 50, 56 43 C68 45, 81 44, 92 40" stroke-width="1.0"/>
-            <path d="M62 43 C48 46, 36 42, 26 32" stroke-width="0.95"/>
-            <!-- เส้นฝอยอ่อนช้อย -->
-            <path d="M138 20 C133 15, 127 14, 122 16" stroke-width="0.8" opacity="0.8"/>
-            <path d="M94 16 C88 11, 81 10, 75 12" stroke-width="0.8" opacity="0.8"/>
-            <path d="M54 15 C48 9, 41 8, 35 10" stroke-width="0.8" opacity="0.8"/>
-          </g>
-
-          <!-- ขวา: เส้นลายกนกอ่อนช้อยดั่งลายดินสอ (สมมาตร) -->
-          <g stroke="url(#thaiGoldLine)" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M188 30 C208 24, 228 25, 248 34 C272 44, 302 42, 326 25 C338 16, 345 11, 352 12" stroke-width="1.4"/>
-            <path d="M188 32 C208 29, 226 31, 246 39 C272 49, 302 47, 328 30 C339 22, 344 18, 348 15" stroke-width="0.95" opacity="0.85"/>
-            <!-- เปลวกนกขวาบน -->
-            <path d="M196 26 C210 18, 222 17, 232 22 C223 21, 213 23, 203 27" stroke-width="1.15"/>
-            <path d="M234 28 C250 17, 266 14, 280 18 C268 20, 258 24, 248 30" stroke-width="1.15"/>
-            <path d="M276 31 C292 18, 308 13, 324 14 C311 18, 301 24, 292 31" stroke-width="1.1"/>
-            <path d="M314 27 C326 15, 336 10, 346 9 C338 14, 332 20, 326 26" stroke-width="1.0"/>
-            <!-- ยอดขมวดกนกขวาล่าง -->
-            <path d="M212 34 C224 42, 238 45, 250 42 C241 41, 232 38, 224 34" stroke-width="1.0"/>
-            <path d="M256 42 C272 50, 290 50, 304 43 C292 45, 279 44, 268 40" stroke-width="1.0"/>
-            <path d="M298 43 C312 46, 324 42, 334 32" stroke-width="0.95"/>
-            <!-- เส้นฝอยอ่อนช้อย -->
-            <path d="M222 20 C227 15, 233 14, 238 16" stroke-width="0.8" opacity="0.8"/>
-            <path d="M266 16 C272 11, 279 10, 285 12" stroke-width="0.8" opacity="0.8"/>
-            <path d="M306 15 C312 9, 319 8, 325 10" stroke-width="0.8" opacity="0.8"/>
-          </g>
-        </svg>
         <p id="viewSubtitle">ปัดขวาหรือกด ☰ เพื่อเปิดเมนู</p>
       </div>
 
