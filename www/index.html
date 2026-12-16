@@ -3941,6 +3941,10 @@
           renderNpQueue();
         });
 
+        wrap.appendChild(leftActions);
+        wrap.appendChild(rightActions);
+        wrap.appendChild(row);
+
         wrap.querySelectorAll(".npq-swipe-btn").forEach((btn) => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -3983,9 +3987,6 @@
           });
         });
 
-        wrap.appendChild(leftActions);
-        wrap.appendChild(rightActions);
-        wrap.appendChild(row);
         npqList.appendChild(wrap);
       });
       requestAnimationFrame(() => applyWheelEffect(npqList, ".npq-row-wrap"));
