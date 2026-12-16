@@ -1606,7 +1606,7 @@
       position: absolute;
       top: 0;
       bottom: 0;
-      display: flex;
+      display: none;
       align-items: stretch;
       z-index: 1;
     }
@@ -1617,6 +1617,41 @@
 
     .npq-actions-right {
       right: 0;
+    }
+
+    .npq-row-wrap.left-open .npq-actions-left,
+    .npq-row-wrap.right-open .npq-actions-right {
+      display: flex;
+    }
+
+    .npq-mini-cd {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background:
+        radial-gradient(circle at center, #fbbf24 0%, #d97706 24%, transparent 25%),
+        repeating-radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0px, rgba(255, 255, 255, 0.08) 1px, transparent 1px, transparent 3px),
+        conic-gradient(from 0deg, #05070c 0deg, #1f2937 35deg, rgba(251, 191, 36, 0.65) 60deg, #111827 95deg, #05070c 180deg, #1f2937 215deg, rgba(251, 191, 36, 0.65) 240deg, #111827 275deg, #05070c 360deg);
+      border: 1.5px solid rgba(251, 191, 36, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+      animation: spin 3s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .npq-mini-cd.playing {
+      animation-play-state: running;
+    }
+
+    .npq-mini-cd-hole {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #05070c;
+      border: 1px solid #fbbf24;
     }
 
     .npq-swipe-btn {
@@ -2623,6 +2658,7 @@
     let activeView = "mySongs"; // "home" | "mySongs" | "bookmarks" | "favorites" | "queue" | "playlist:<name>"
     let activePlaylist = "Default";
     let playbackRate = 1.0;
+    let queuedNextTrackIds = [];
     let sleepTimerId = null;
     let sleepMinutes = 0;
     let db = null;
@@ -3491,6 +3527,16 @@
 
     function playNextTrack(fromEnded = false) {
       if (tracks.length === 0) return;
+      if (queuedNextTrackIds.length > 0 && !(fromEnded && repeatMode === "one")) {
+        while (queuedNextTrackIds.length > 0) {
+          const qId = queuedNextTrackIds.shift();
+          const qIdx = tracks.findIndex((t) => t.id === qId && !hiddenTrackIds.includes(t.id));
+          if (qIdx !== -1) {
+            loadAndPlay(qIdx);
+            return;
+          }
+        }
+      }
       if (fromEnded && repeatMode === "one") {
         audio.currentTime = 0;
         audio.play().then(() => updatePlayState(true)).catch(() => updatePlayState(false));
@@ -3765,10 +3811,12 @@
     const npqNextBtn = document.getElementById("npqNextBtn");
 
     function closeAllNpqSwipes(exceptRow = null) {
-      npqList.querySelectorAll(".npq-row").forEach((r) => {
-        if (r !== exceptRow) {
+      npqList.querySelectorAll(".npq-row-wrap").forEach((w) => {
+        const r = w.querySelector(".npq-row");
+        if (r && r !== exceptRow) {
           r.style.transform = "translateX(0)";
           r.dataset.swipeState = "closed";
+          w.classList.remove("left-open", "right-open");
         }
       });
     }
@@ -3835,7 +3883,7 @@
             <div class="npq-row-name"></div>
             <div class="npq-row-artist">วัดป่าสักง่า</div>
           </div>
-          <span class="npq-num-badge">${i === currentIndex ? "▶" : pos + 1}</span>
+          ${i === currentIndex ? `<div class="npq-mini-cd ${!audio.paused ? 'playing' : ''}" aria-label="กำลังเล่น"><div class="npq-mini-cd-hole"></div></div>` : `<span class="npq-num-badge">${pos + 1}</span>`}
         `;
         row.querySelector(".npq-row-name").textContent = t.name;
 
@@ -3859,7 +3907,10 @@
               if (row.dataset.swipeState === "right-open") {
                 row.style.transform = "translateX(0)";
                 row.dataset.swipeState = "closed";
+                wrap.classList.remove("left-open", "right-open");
               } else {
+                wrap.classList.remove("right-open");
+                wrap.classList.add("left-open");
                 row.style.transform = "translateX(220px)";
                 row.dataset.swipeState = "left-open";
               }
@@ -3867,7 +3918,10 @@
               if (row.dataset.swipeState === "left-open") {
                 row.style.transform = "translateX(0)";
                 row.dataset.swipeState = "closed";
+                wrap.classList.remove("left-open", "right-open");
               } else {
+                wrap.classList.remove("left-open");
+                wrap.classList.add("right-open");
                 row.style.transform = "translateX(-176px)";
                 row.dataset.swipeState = "right-open";
               }
@@ -3880,6 +3934,7 @@
           if (row.dataset.swipeState !== "closed") {
             row.style.transform = "translateX(0)";
             row.dataset.swipeState = "closed";
+            wrap.classList.remove("left-open", "right-open");
             return;
           }
           loadAndPlay(i);
@@ -3914,10 +3969,12 @@
               }
             }
             else if (act === "playnext") {
+              queuedNextTrackIds = [t.id, ...queuedNextTrackIds.filter((id) => id !== t.id)];
               showToast(`เตรียมเล่น "${t.name}" เป็นเพลงถัดไป`);
             }
             else if (act === "queue") {
-              showToast(`เพิ่ม "${t.name}" ลงคิวแล้ว`);
+              if (!queuedNextTrackIds.includes(t.id)) queuedNextTrackIds.push(t.id);
+              showToast(`เพิ่ม "${t.name}" ลงคิวแล้ว (คิว ${queuedNextTrackIds.length} เพลง)`);
             }
             else if (act === "playnow") {
               loadAndPlay(i);
