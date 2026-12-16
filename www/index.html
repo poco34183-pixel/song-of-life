@@ -902,7 +902,7 @@
       color: #34d399;
       opacity: 0;
       pointer-events: none;
-      z-index: 80;
+      z-index: 400;
       white-space: nowrap;
       max-width: 90%;
       overflow: hidden;
@@ -1504,6 +1504,223 @@
       background: #ffffff;
     }
 
+    .np-ctrl-btn.mode-active {
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.14);
+    }
+
+    /* หน้าจอเมนูเพลง (Now Playing Queue) */
+    .np-queue-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 230;
+      background: linear-gradient(180deg, #1b2232 0%, #0d121d 100%);
+      color: #f8fafc;
+      display: none;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      overflow: hidden;
+    }
+
+    .np-queue-screen.open {
+      display: flex;
+    }
+
+    .npq-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .npq-top-center {
+      text-align: center;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .npq-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .npq-subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+
+    .npq-pill-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 3px 6px;
+    }
+
+    .npq-pill-btn {
+      background: none;
+      border: none;
+      color: #f8fafc;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .npq-pill-btn:active {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .npq-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .npq-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 10px 6px;
+      text-align: left;
+      color: #f8fafc;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .npq-row.active {
+      background: rgba(251, 191, 36, 0.1);
+      border-radius: 10px;
+    }
+
+    .npq-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #cbd5e1;
+    }
+
+    .npq-row.active .npq-thumb {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fbbf24;
+    }
+
+    .npq-row-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .npq-row-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .npq-row.active .npq-row-name {
+      color: #fbbf24;
+    }
+
+    .npq-row-artist {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .npq-num-badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 26px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .npq-row.active .npq-num-badge {
+      background: #fbbf24;
+      color: #0f172a;
+    }
+
+    .npq-minibar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+
+    .npq-mini-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .npq-mini-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .npq-mini-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .npq-mini-btn {
+      background: none;
+      border: none;
+      color: #f8fafc;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .npq-mini-btn:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
     .player-top-row .disc,
     .player-top-row .player-meta {
       cursor: pointer;
@@ -1864,7 +2081,7 @@
           <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
           <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
         </svg>
-        <span class="repeat-one-badge" id="npRepeatBadge">1</span>
+        <span class="repeat-badge" id="npRepeatBadge">1</span>
       </button>
     </div>
 
@@ -1874,6 +2091,62 @@
         <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
       </svg>
       <input type="range" class="np-volume-bar" id="npVolumeBar" min="0" max="1" step="0.05" value="0.8" aria-label="ระดับเสียงเต็มจอ" />
+    </div>
+  </div>
+
+  <!-- หน้าจอเมนูเพลง (Now Playing Queue) -->
+  <div class="np-queue-screen" id="npQueueScreen" aria-label="เมนูเพลงที่กำลังเล่น">
+    <div class="npq-topbar">
+      <button type="button" class="np-circle-btn" id="npqBackBtn" title="กลับหน้าเครื่องเล่น" aria-label="กลับหน้าเครื่องเล่น">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+      <div class="npq-top-center">
+        <div class="npq-title">กำลังเล่น</div>
+        <div class="npq-subtitle" id="npqCount">[0 เพลง]</div>
+      </div>
+      <div class="npq-pill-actions">
+        <button type="button" class="npq-pill-btn" id="npqHomeBtn" title="ไปหน้าแรก" aria-label="ไปหน้าแรก">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="8" y1="6" x2="20" y2="6"/>
+            <line x1="8" y1="12" x2="20" y2="12"/>
+            <line x1="8" y1="18" x2="20" y2="18"/>
+            <circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+        <button type="button" class="npq-pill-btn" id="npqMoreBtn" title="ตัวเลือกเพลง" aria-label="ตัวเลือกเพลง">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="npq-list" id="npqList"></div>
+
+    <div class="npq-minibar">
+      <div class="npq-mini-left" id="npqMiniLeft">
+        <div class="npq-thumb" style="width:36px;height:36px;border-radius:8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3v10.55A4 4 0 1 0 14 17V7h6v6.55A4 4 0 1 0 22 17V3H12z"/>
+          </svg>
+        </div>
+        <div class="npq-mini-title" id="npqMiniTitle">ยังไม่ได้เลือกเพลง</div>
+      </div>
+      <div class="npq-mini-ctrls">
+        <button type="button" class="npq-mini-btn" id="npqPrevBtn" aria-label="เพลงก่อนหน้า">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button type="button" class="npq-mini-btn" id="npqPlayBtn" aria-label="เล่น / หยุด">
+          <svg id="npqPlayIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button type="button" class="npq-mini-btn" id="npqNextBtn" aria-label="เพลงถัดไป">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -2367,7 +2640,7 @@
     }, { passive: true });
 
     document.addEventListener("touchend", (e) => {
-      if (nowPlayingScreen.classList.contains("open") || settingsScreen.classList.contains("open")) return;
+      if (nowPlayingScreen.classList.contains("open") || npQueueScreen.classList.contains("open") || settingsScreen.classList.contains("open")) return;
       if (ignoreSwipe || !e.changedTouches || !e.changedTouches[0]) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
@@ -2891,6 +3164,14 @@
         playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
         if (typeof npPlayIcon !== "undefined" && npPlayIcon) npPlayIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
       }
+      if (typeof npqPlayIcon !== "undefined" && npqPlayIcon) {
+        npqPlayIcon.innerHTML = isPlaying
+          ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'
+          : '<path d="M8 5v14l11-7z"/>';
+      }
+      if (typeof npQueueScreen !== "undefined" && npQueueScreen && npQueueScreen.classList.contains("open")) {
+        renderNpQueue();
+      }
       updateMediaSession(currentIndex >= 0 ? tracks[currentIndex] : null, isPlaying);
     }
 
@@ -3369,7 +3650,71 @@
     discEl.addEventListener("click", openNowPlaying);
     document.querySelector(".player-meta").addEventListener("click", openNowPlaying);
     npBackBtn.addEventListener("click", closeNowPlaying);
-    npListBtn.addEventListener("click", closeNowPlaying);
+    const npQueueScreen = document.getElementById("npQueueScreen");
+    const npqBackBtn = document.getElementById("npqBackBtn");
+    const npqHomeBtn = document.getElementById("npqHomeBtn");
+    const npqMoreBtn = document.getElementById("npqMoreBtn");
+    const npqCount = document.getElementById("npqCount");
+    const npqList = document.getElementById("npqList");
+    const npqMiniLeft = document.getElementById("npqMiniLeft");
+    const npqMiniTitle = document.getElementById("npqMiniTitle");
+    const npqPrevBtn = document.getElementById("npqPrevBtn");
+    const npqPlayBtn = document.getElementById("npqPlayBtn");
+    const npqPlayIcon = document.getElementById("npqPlayIcon");
+    const npqNextBtn = document.getElementById("npqNextBtn");
+
+    function renderNpQueue() {
+      const visible = tracks
+        .map((t, i) => ({ t, i }))
+        .filter(({ t }) => !hiddenTrackIds.includes(t.id));
+      npqCount.textContent = `[${visible.length} เพลง]`;
+      npqMiniTitle.textContent = currentIndex >= 0 && tracks[currentIndex] ? tracks[currentIndex].name : "ยังไม่ได้เลือกเพลง";
+      npqList.innerHTML = "";
+      visible.forEach(({ t, i }, pos) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "npq-row" + (i === currentIndex ? " active" : "");
+        row.innerHTML = `
+          <div class="npq-thumb">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 13a3 3 0 1 1 3-3 3 3 0 0 1-3 3z"/>
+            </svg>
+          </div>
+          <div class="npq-row-info">
+            <div class="npq-row-name"></div>
+            <div class="npq-row-artist">วัดป่าสักง่า</div>
+          </div>
+          <span class="npq-num-badge">${i === currentIndex ? "▶" : pos + 1}</span>
+        `;
+        row.querySelector(".npq-row-name").textContent = t.name;
+        row.addEventListener("click", () => {
+          loadAndPlay(i);
+          renderNpQueue();
+        });
+        npqList.appendChild(row);
+      });
+    }
+
+    function openNpQueue() {
+      renderNpQueue();
+      npQueueScreen.classList.add("open");
+    }
+
+    function closeNpQueue() {
+      npQueueScreen.classList.remove("open");
+    }
+
+    npListBtn.addEventListener("click", openNpQueue);
+    npqBackBtn.addEventListener("click", closeNpQueue);
+    npqMiniLeft.addEventListener("click", closeNpQueue);
+    npqHomeBtn.addEventListener("click", () => {
+      closeNpQueue();
+      closeNowPlaying();
+    });
+    npqMoreBtn.addEventListener("click", () => openTrackMenu(currentIndex));
+    npqPrevBtn.addEventListener("click", () => { prevBtn.click(); renderNpQueue(); });
+    npqPlayBtn.addEventListener("click", () => playBtn.click());
+    npqNextBtn.addEventListener("click", () => { nextBtn.click(); renderNpQueue(); });
 
     npPlayBtn.addEventListener("click", () => playBtn.click());
     npPrevBtn.addEventListener("click", () => prevBtn.click());
