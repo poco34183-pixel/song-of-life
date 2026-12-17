@@ -2258,6 +2258,13 @@
         <span class="drawer-label" id="offlineDownloadLabel" style="font-size:13.5px;white-space:nowrap;">เลือกโหลดออฟไลน์</span>
       </button>
 
+      <button type="button" class="drawer-item" id="uploadBtn" style="color:#e2e8f0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="color:#fbbf24;">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span class="drawer-label" style="font-size:13.5px;white-space:nowrap;">เลือกไฟล์ MP3</span>
+      </button>
+
       <div class="drawer-playlists-bar">
         <span class="drawer-playlists-title">PLAYLISTS:</span>
         <span class="drawer-line"></span>
@@ -2639,11 +2646,11 @@
     </div>
 
     <div class="upload-actions">
-      <button type="button" id="uploadBtn" class="upload-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M12 5v14M5 12h14"/>
+      <button type="button" id="dhammaAlbumBtn" class="upload-btn" style="font-size:12px;gap:5px;padding-left:8px;padding-right:8px;" title="อัลบั้มธรรมะ">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="flex-shrink:0;">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
         </svg>
-        <span>เลือกไฟล์ MP3</span>
+        <span style="white-space:nowrap;">อัลบั้มธรรมะ</span>
       </button>
 
       <button type="button" id="folderBtn" class="upload-btn folder-btn" style="font-size:10.5px;gap:4px;padding-left:6px;padding-right:6px;" title="โหลดเพลงฟังออฟไลน์">
@@ -2673,8 +2680,9 @@
     </div>
 
     <div class="playlist-header">
-      <div>
-        <span id="playlistTitle">เพลงของฉัน</span>
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <button type="button" id="backToSongsBtn" style="display:none;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);color:#fbbf24;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;">← กลับ</button>
+        <span id="playlistTitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw;">เพลงของฉัน</span>
         <span class="storage-pill" id="storageStatus">พร้อมใช้งาน</span>
       </div>
       <span id="trackCount">0 เพลง</span>
@@ -4158,7 +4166,7 @@
       });
     }
 
-    uploadBtn.addEventListener("click", () => fileInput.click());
+    uploadBtn.addEventListener("click", () => { closeDrawer(); fileInput.click(); });
     folderBtn.addEventListener("click", () => {
       const dlBtn = document.getElementById("offlineDownloadBtn");
       if (dlBtn) dlBtn.click();
@@ -5414,6 +5422,238 @@
         const pwaShareBtn = document.getElementById("mPwaShareBtn");
         if (pwaShareBtn) pwaShareBtn.addEventListener("click", shareAppLink);
       });
+    }
+
+    // ระบบอัลบั้มธรรมะบน GitHub (www/dhamma/<ชื่ออัลบั้ม>/*.mp3)
+    const DHAMMA_API_URL = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/dhamma";
+    const DHAMMA_PAGES_BASE = "https://poco34183-pixel.github.io/song-of-life/www/dhamma/";
+    const DHAMMA_CACHE_KEY = "sol_dhamma_albums_v1";
+    const dhammaAlbumBtn = document.getElementById("dhammaAlbumBtn");
+    const backToSongsBtn = document.getElementById("backToSongsBtn");
+    let mainSongsSnapshot = null;
+    let activeDhammaAlbumName = "";
+
+    function saveDhammaCache(albums) {
+      try { localStorage.setItem(DHAMMA_CACHE_KEY, JSON.stringify(albums)); } catch (e) {}
+    }
+
+    function loadDhammaCache() {
+      try {
+        const raw = localStorage.getItem(DHAMMA_CACHE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+
+    function returnToMainSongs() {
+      if (!mainSongsSnapshot) return;
+      tracks = mainSongsSnapshot.slice();
+      mainSongsSnapshot = null;
+      activeDhammaAlbumName = "";
+      currentIndex = -1;
+      if (backToSongsBtn) backToSongsBtn.style.display = "none";
+      const pt = document.getElementById("playlistTitle");
+      if (pt) pt.textContent = "เพลงของฉัน";
+      const st = document.getElementById("storageStatus");
+      if (st) st.textContent = "พร้อมใช้งาน";
+      renderPlaylist();
+      syncActiveTrackUI();
+      showToast("กลับสู่รายการบทเพลงแล้ว");
+    }
+
+    if (backToSongsBtn) {
+      backToSongsBtn.addEventListener("click", returnToMainSongs);
+    }
+
+    function playDhammaAlbumTrack(albumName, albumTracks, startIdx) {
+      if (!albumTracks || albumTracks.length === 0) return;
+      if (!mainSongsSnapshot) {
+        mainSongsSnapshot = tracks.slice();
+      }
+      activeDhammaAlbumName = albumName;
+      tracks = albumTracks.slice();
+      currentIndex = -1;
+      if (backToSongsBtn) backToSongsBtn.style.display = "inline-flex";
+      const pt = document.getElementById("playlistTitle");
+      if (pt) pt.textContent = albumName;
+      const st = document.getElementById("storageStatus");
+      if (st) st.textContent = "อัลบั้มธรรมะ";
+      closeModal();
+      renderPlaylist();
+      loadAndPlay(startIdx);
+    }
+
+    async function fetchDhammaAlbumTracks(album) {
+      if (album.inlineFiles && album.inlineFiles.length > 0) {
+        return album.inlineFiles;
+      }
+      const apiUrl = DHAMMA_API_URL + "/" + encodeURIComponent(album.name);
+      const res = await fetch(apiUrl, { cache: "no-store" });
+      if (!res.ok) throw new Error("fetch_failed");
+      const items = await res.json();
+      if (!Array.isArray(items)) return [];
+      return items
+        .filter((f) => f && f.type === "file" && /\.mp3$/i.test(f.name || ""))
+        .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
+        .map((f, idx) => ({
+          id: "dhamma_" + album.name + "_" + idx + "_" + f.name,
+          name: f.name.replace(/\.mp3$/i, ""),
+          url: DHAMMA_PAGES_BASE + encodeURIComponent(album.name) + "/" + encodeURIComponent(f.name),
+          fallbackUrl: f.download_url || "",
+          isBuiltIn: true,
+          album: album.name
+        }));
+    }
+
+    async function openDhammaAlbumTracks(album) {
+      modalTitle.textContent = album.name;
+      modalBody.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;">
+          <button type="button" id="mDhammaBack" style="background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.4);color:#fbbf24;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">← รายการอัลบั้ม</button>
+          <span id="mDhammaCount" style="font-size:12px;color:#94a3b8;">กำลังโหลด...</span>
+        </div>
+        <div id="mDhammaList" style="max-height:50vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+          <div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">กำลังดึงไฟล์ธรรมะในอัลบั้ม...</div>
+        </div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>`;
+      modalOverlay.classList.add("open");
+      document.getElementById("mDhammaClose").addEventListener("click", closeModal);
+      document.getElementById("mDhammaBack").addEventListener("click", openDhammaAlbumsModal);
+
+      try {
+        const albumTracks = await fetchDhammaAlbumTracks(album);
+        const listEl = document.getElementById("mDhammaList");
+        const countEl = document.getElementById("mDhammaCount");
+        if (!listEl) return;
+        if (countEl) countEl.textContent = albumTracks.length + " ไฟล์";
+        if (albumTracks.length === 0) {
+          listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:20px 8px;font-size:13px;">ยังไม่มีไฟล์ .mp3 ในอัลบั้มนี้</div>`;
+          return;
+        }
+        listEl.innerHTML = "";
+        albumTracks.forEach((tr, idx) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.style.cssText = "width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;text-align:left;cursor:pointer;font-family:inherit;";
+          row.innerHTML = `
+            <span style="min-width:22px;font-size:12px;font-weight:700;color:#fbbf24;text-align:center;">${idx + 1}</span>
+            <span style="flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <span style="font-size:11px;color:#34d399;flex-shrink:0;">เล่น</span>
+          `;
+          row.querySelector("span:nth-child(2)").textContent = tr.name;
+          row.addEventListener("click", () => playDhammaAlbumTrack(album.name, albumTracks, idx));
+          listEl.appendChild(row);
+        });
+      } catch (e) {
+        const listEl = document.getElementById("mDhammaList");
+        const countEl = document.getElementById("mDhammaCount");
+        if (countEl) countEl.textContent = "โหลดไม่สำเร็จ";
+        if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#fca5a5;padding:18px 8px;font-size:13px;">ไม่สามารถเชื่อมต่อ GitHub ได้ กรุณาลองใหม่อีกครั้ง</div>`;
+      }
+    }
+
+    async function openDhammaAlbumsModal() {
+      closeDrawer();
+      const cached = loadDhammaCache();
+      modalTitle.textContent = "อัลบั้มธรรมะ";
+      modalBody.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;">
+          <span id="mAlbumsStatus" style="font-size:12px;color:#34d399;">กำลังซิงก์อัลบั้ม...</span>
+          ${mainSongsSnapshot ? `<button type="button" id="mAlbumsHomeBtn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#e2e8f0;border-radius:8px;padding:4px 9px;font-size:11.5px;cursor:pointer;font-family:inherit;">กลับเพลงของฉัน</button>` : ""}
+        </div>
+        <div id="mAlbumsList" style="max-height:50vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mAlbumsClose">ปิด</button>`;
+      modalOverlay.classList.add("open");
+      document.getElementById("mAlbumsClose").addEventListener("click", closeModal);
+      const homeBtn = document.getElementById("mAlbumsHomeBtn");
+      if (homeBtn) homeBtn.addEventListener("click", () => { returnToMainSongs(); closeModal(); });
+
+      const renderAlbums = (albums) => {
+        const listEl = document.getElementById("mAlbumsList");
+        if (!listEl) return;
+        listEl.innerHTML = "";
+        albums.forEach((alb) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.style.cssText = "width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.32);color:#fde68a;text-align:left;cursor:pointer;font-family:inherit;";
+          btn.innerHTML = `
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:#fbbf24;">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+            <span style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <span style="font-size:12px;color:#fbbf24;flex-shrink:0;">เปิด ›</span>
+          `;
+          btn.querySelector("span").textContent = alb.name;
+          btn.addEventListener("click", () => openDhammaAlbumTracks(alb));
+          listEl.appendChild(btn);
+        });
+      };
+
+      if (cached.length > 0) renderAlbums(cached);
+
+      try {
+        const res = await fetch(DHAMMA_API_URL, { cache: "no-store" });
+        const statusEl = document.getElementById("mAlbumsStatus");
+        const listEl = document.getElementById("mAlbumsList");
+        if (res.status === 404) {
+          if (statusEl) { statusEl.textContent = "ยังไม่มีโฟลเดอร์ธรรมะ"; statusEl.style.color = "#fbbf24"; }
+          if (listEl) {
+            listEl.innerHTML = `
+              <div style="padding:14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;font-size:12.5px;line-height:1.6;">
+                สร้างโฟลเดอร์ <strong style="color:#fbbf24;">www/dhamma/ชื่ออัลบั้ม/</strong> บน GitHub แล้วอัปโหลดไฟล์ <strong>.mp3</strong> ไว้ด้านใน อัลบั้มจะมาแสดงที่นี่อัตโนมัติครับ
+              </div>
+            `;
+          }
+          return;
+        }
+        if (!res.ok) throw new Error("api_err");
+        const items = await res.json();
+        if (!Array.isArray(items)) throw new Error("bad_json");
+
+        const albums = items
+          .filter((x) => x && x.type === "dir")
+          .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
+          .map((d) => ({ name: d.name }));
+
+        const rootMp3 = items
+          .filter((x) => x && x.type === "file" && /\.mp3$/i.test(x.name || ""))
+          .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
+          .map((f, idx) => ({
+            id: "dhamma_root_" + idx + "_" + f.name,
+            name: f.name.replace(/\.mp3$/i, ""),
+            url: DHAMMA_PAGES_BASE + encodeURIComponent(f.name),
+            fallbackUrl: f.download_url || "",
+            isBuiltIn: true,
+            album: "รวมธรรมะ"
+          }));
+
+        if (rootMp3.length > 0) {
+          albums.push({ name: "รวมธรรมะ", inlineFiles: rootMp3 });
+        }
+
+        if (albums.length === 0) {
+          if (statusEl) { statusEl.textContent = "ยังไม่มีอัลบั้ม"; statusEl.style.color = "#fbbf24"; }
+          if (listEl) {
+            listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีโฟลเดอร์อัลบั้มใน www/dhamma/</div>`;
+          }
+          return;
+        }
+        saveDhammaCache(albums.filter((a) => !a.inlineFiles));
+        if (statusEl) { statusEl.textContent = `พบ ${albums.length} อัลบั้ม`; statusEl.style.color = "#34d399"; }
+        renderAlbums(albums);
+      } catch (e) {
+        const statusEl = document.getElementById("mAlbumsStatus");
+        if (statusEl) {
+          statusEl.textContent = cached.length > 0 ? "แสดงข้อมูลล่าสุดที่เก็บไว้" : "ไม่สามารถซิงก์ได้";
+          statusEl.style.color = "#fbbf24";
+        }
+      }
+    }
+
+    if (dhammaAlbumBtn) {
+      dhammaAlbumBtn.addEventListener("click", openDhammaAlbumsModal);
     }
 
     // เอฟเฟคแสงวาบสีทองที่ปลายนิ้วสัมผัสทุกไอคอนและปุ่มในแอป
