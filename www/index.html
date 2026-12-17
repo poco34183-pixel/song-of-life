@@ -2199,7 +2199,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;">
           <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
         </svg>
-        <span class="drawer-label">ติดตั้งแอปลงเครื่อง</span>
+        <span class="drawer-label">ดาวน์โหลด / แชร์แอป</span>
       </button>
 
       <button type="button" class="drawer-item" id="offlineDownloadBtn" style="color:#34d399;">
@@ -5253,17 +5253,27 @@
             return;
           } catch (err) {}
         }
-        modalTitle.textContent = "วิธีติดตั้งแอปลงมือถือ";
+        modalTitle.textContent = "ดาวน์โหลด / แชร์แอป";
         modalBody.innerHTML = `
-          ติดตั้งครั้งเดียว อัปเดตหน้าแอปให้อัตโนมัติโดยไม่ต้องลบแอปเก่า:<br/><br/>
-          <span style="color:#fbbf24;font-weight:600;">• มือถือ Android (Chrome):</span><br/>
-          กดจุด 3 จุด <b>⋮</b> มุมขวาบน แล้วเลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b><br/><br/>
-          <span style="color:#34d399;font-weight:600;">• มือถือ iPhone (Safari):</span><br/>
-          กดปุ่ม <b>แชร์</b> ด้านล่าง แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b>
+          <div style="font-size:13.5px;color:#e2e8f0;line-height:1.55;margin-bottom:14px;">
+            แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่ หรือเพื่อแชร์ให้กับผู้คนที่สนใจ
+          </div>
+          <div style="padding:12px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.3);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:13px;color:#cbd5e1;">ลิ้งค์ดาวน์โหลด :</span>
+              <a href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;padding:7px 16px;border-radius:8px;background:#fbbf24;color:#0f172a;font-weight:700;font-size:13px;text-decoration:none;">ดาวน์โหลด</a>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:13px;color:#cbd5e1;">แชร์ลิ้งค์ :</span>
+              <button type="button" id="mPwaShareBtn" style="padding:7px 22px;border-radius:8px;background:rgba(52,211,153,0.18);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">แชร์</button>
+            </div>
+          </div>
         `;
-        modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mPwaClose">เข้าใจแล้ว</button>`;
+        modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mPwaClose">ปิด</button>`;
         modalOverlay.classList.add("open");
         document.getElementById("mPwaClose").addEventListener("click", closeModal);
+        const pwaShareBtn = document.getElementById("mPwaShareBtn");
+        if (pwaShareBtn) pwaShareBtn.addEventListener("click", shareAppLink);
       });
     }
 
