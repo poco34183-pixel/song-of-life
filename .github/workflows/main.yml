@@ -65,10 +65,10 @@ jobs:
               );
               html = html.replace(
                 /const APP_VERSION_NAME = "[^"]*";/,
-                `const APP_VERSION_NAME = "1.${runNum}";`
+                'const APP_VERSION_NAME = "1.0.0";'
               );
               fs.writeFileSync("www/index.html", html, "utf8");
-              console.log("Stamped APP_VERSION_CODE=" + runNum + ", APP_VERSION_NAME=1." + runNum);
+              console.log("Stamped APP_VERSION_CODE=" + runNum + ", APP_VERSION_NAME=1.0.0");
             }
           '
 
@@ -326,11 +326,6 @@ jobs:
           import android.content.pm.ServiceInfo;
           import android.graphics.Bitmap;
           import android.graphics.BitmapFactory;
-          import android.graphics.Canvas;
-          import android.graphics.Color;
-          import android.graphics.Paint;
-          import android.graphics.Rect;
-          import android.graphics.RectF;
           import android.media.MediaMetadata;
           import android.media.session.MediaSession;
           import android.media.session.PlaybackState;
@@ -406,38 +401,13 @@ jobs:
                   return START_STICKY;
               }}
 
-              private Bitmap createGoldFramedArt(Bitmap src) {{
-                  int size = 256;
-                  Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                  Canvas canvas = new Canvas(out);
-                  Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                  bgPaint.setColor(Color.parseColor("#0B0F1A"));
-                  RectF outer = new RectF(4, 4, size - 4, size - 4);
-                  canvas.drawRoundRect(outer, 34, 34, bgPaint);
-
-                  if (src != null) {{
-                      int pad = 14;
-                      Rect dst = new Rect(pad, pad, size - pad, size - pad);
-                      canvas.drawBitmap(src, null, dst, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
-                  }}
-
-                  Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                  borderPaint.setStyle(Paint.Style.STROKE);
-                  borderPaint.setStrokeWidth(6f);
-                  borderPaint.setColor(Color.parseColor("#FBBF24"));
-                  RectF strokeRect = new RectF(5, 5, size - 5, size - 5);
-                  canvas.drawRoundRect(strokeRect, 34, 34, borderPaint);
-                  return out;
-              }}
-
               private void updateMediaSession() {{
                   MediaMetadata.Builder meta = new MediaMetadata.Builder()
                       .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
                       .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
                       .putString(MediaMetadata.METADATA_KEY_ALBUM, "บทเพลงแห่งชีวิต");
-                  Bitmap rawArt = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
-                  Bitmap framedArt = createGoldFramedArt(rawArt);
-                  if (framedArt != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, framedArt);
+                  Bitmap art = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
+                  if (art != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
                   mediaSession.setMetadata(meta.build());
 
                   long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
@@ -721,7 +691,7 @@ jobs:
 
           run_num = os.environ.get("RUN_NUMBER", "1")
           g = re.sub(r"versionCode\s+\d+", f"versionCode {run_num}", g, count=1)
-          g = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.{run_num}"', g, count=1)
+          g = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0"', g, count=1)
 
           signing_block = """
               signingConfigs {
@@ -768,5 +738,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: v1.${{ github.run_number }}
+          name: v1.0.0
           files: android/app/build/outputs/apk/release/app-release.apk
