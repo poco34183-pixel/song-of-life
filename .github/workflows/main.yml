@@ -6,6 +6,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -24,7 +27,9 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Organize songs and update playlist
+      - name: Organize songs, update playlist, and stamp app version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           mkdir -p www/songs
           mv *.mp3 www/songs/ 2>/dev/null || true
@@ -32,26 +37,38 @@ jobs:
             const fs = require("fs");
             const path = require("path");
             const songsDir = "www/songs";
+            const runNum = process.env.RUN_NUMBER || "1";
             const files = fs.readdirSync(songsDir)
               .filter(f => f.toLowerCase().endsWith(".mp3"))
               .sort((a, b) => a.localeCompare(b, "th", { numeric: true }));
-            if (files.length > 0 && fs.existsSync("www/index.html")) {
-              const list = files.map((f, idx) => {
-                const safeName = "track_" + String(idx + 1).padStart(3, "0") + ".mp3";
-                fs.renameSync(path.join(songsDir, f), path.join(songsDir, safeName));
-                return {
-                  name: f.replace(/\.mp3$/i, ""),
-                  file: "songs/" + safeName,
-                  url: "songs/" + safeName
-                };
-              });
+            if (fs.existsSync("www/index.html")) {
               let html = fs.readFileSync("www/index.html", "utf8");
+              if (files.length > 0) {
+                const list = files.map((f, idx) => {
+                  const safeName = "track_" + String(idx + 1).padStart(3, "0") + ".mp3";
+                  fs.renameSync(path.join(songsDir, f), path.join(songsDir, safeName));
+                  return {
+                    name: f.replace(/\.mp3$/i, ""),
+                    file: "songs/" + safeName,
+                    url: "songs/" + safeName
+                  };
+                });
+                html = html.replace(
+                  /const DEFAULT_SONGS = \[[\s\S]*?\];/,
+                  () => "const DEFAULT_SONGS = " + JSON.stringify(list, null, 2) + ";"
+                );
+                console.log("Updated DEFAULT_SONGS with " + files.length + " songs.");
+              }
               html = html.replace(
-                /const DEFAULT_SONGS = \[[\s\S]*?\];/,
-                () => "const DEFAULT_SONGS = " + JSON.stringify(list, null, 2) + ";"
+                /const APP_VERSION_CODE = \d+;/,
+                `const APP_VERSION_CODE = ${runNum};`
+              );
+              html = html.replace(
+                /const APP_VERSION_NAME = "[^"]*";/,
+                `const APP_VERSION_NAME = "1.${runNum}";`
               );
               fs.writeFileSync("www/index.html", html, "utf8");
-              console.log("Updated DEFAULT_SONGS with " + files.length + " songs.");
+              console.log("Stamped APP_VERSION_CODE=" + runNum + ", APP_VERSION_NAME=1." + runNum);
             }
           '
 
@@ -499,8 +516,15 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: songs-of-life-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish GitHub Release for Auto-Update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: v1.${{ github.run_number }}
+          files: android/app/build/outputs/apk/release/app-release.apk
