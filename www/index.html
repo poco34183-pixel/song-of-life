@@ -2162,7 +2162,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#34d399;">
           <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
         </svg>
-        <span class="drawer-label" id="offlineDownloadLabel">โหลดทุกเพลงเก็บไว้ออฟไลน์</span>
+        <span class="drawer-label" id="offlineDownloadLabel">เลือกโหลดเพลงออฟไลน์</span>
       </button>
 
       <div class="drawer-playlists-bar">
@@ -2558,7 +2558,7 @@
           <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
           <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
         </svg>
-        <span id="folderBtnLabel" style="white-space:nowrap;">โหลดเพลงฟังออฟไลน์</span>
+        <span id="folderBtnLabel" style="white-space:nowrap;">เลือกโหลดออฟไลน์</span>
       </button>
     </div>
 
@@ -4964,92 +4964,197 @@
     const offlineDownloadBtn = document.getElementById("offlineDownloadBtn");
     const offlineDownloadLabel = document.getElementById("offlineDownloadLabel");
 
-    if (offlineDownloadBtn) {
-      offlineDownloadBtn.addEventListener("click", async () => {
-        closeDrawer();
-        if (!("caches" in window)) {
-          showToast("เบราว์เซอร์นี้ไม่รองรับการเก็บแคชเพลงออฟไลน์");
-          return;
-        }
-        if (isOfflineDownloading) {
-          showToast("กำลังโหลดเพลงเก็บไว้ในพื้นหลัง");
-          return;
-        }
-        const remoteTracks = tracks.filter((t) => t.isBuiltIn && t.url && !t.url.startsWith("blob:"));
-        if (remoteTracks.length === 0) {
-          showToast("ยังไม่พบรายชื่อเพลงสำหรับดาวน์โหลด");
-          return;
-        }
-        if (!navigator.onLine) {
-          showToast("กรุณาต่ออินเทอร์เน็ตก่อนโหลดเพลงเก็บไว้");
-          return;
-        }
+    async function startSelectiveOfflineDownload(selectedTracks) {
+      if (!selectedTracks || selectedTracks.length === 0) return;
+      if (!navigator.onLine) {
+        showToast("กรุณาต่ออินเทอร์เน็ตก่อนโหลดเพลงเก็บไว้");
+        return;
+      }
+      isOfflineDownloading = true;
+      let done = 0;
+      let newlySaved = 0;
+      let failed = 0;
+      const total = selectedTracks.length;
 
-        isOfflineDownloading = true;
-        let done = 0;
-        let newlySaved = 0;
-        let failed = 0;
-        const total = remoteTracks.length;
+      modalTitle.textContent = "กำลังโหลดเพลงออฟไลน์";
+      modalBody.innerHTML = `
+        <div id="offlineProgText" style="margin-bottom:10px;color:#e2e8f0;">กำลังเตรียมดาวน์โหลด 0 / ${total} เพลง...</div>
+        <div style="width:100%;height:10px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;">
+          <div id="offlineProgBar" style="width:0%;height:100%;background:linear-gradient(90deg,#10b981,#fbbf24);transition:width 0.25s;"></div>
+        </div>
+        <div style="margin-top:8px;font-size:12px;color:#94a3b8;">สามารถซ่อนหน้าต่างเพื่อโหลดต่อเบื้องหลังได้</div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mOfflineHide">ซ่อนหน้าต่าง</button>`;
+      modalOverlay.classList.add("open");
+      const hideBtn = document.getElementById("mOfflineHide");
+      if (hideBtn) hideBtn.addEventListener("click", closeModal);
 
-        modalTitle.textContent = "โหลดเพลงเก็บไว้ฟังออฟไลน์";
-        modalBody.innerHTML = `
-          <div id="offlineProgText" style="margin-bottom:10px;color:#e2e8f0;">กำลังเตรียมดาวน์โหลด 0 / ${total} เพลง...</div>
-          <div style="width:100%;height:10px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;">
-            <div id="offlineProgBar" style="width:0%;height:100%;background:linear-gradient(90deg,#10b981,#fbbf24);transition:width 0.25s;"></div>
-          </div>
-          <div style="margin-top:8px;font-size:12px;color:#94a3b8;">เพลงที่เคยโหลดแล้วจะถูกข้ามอัตโนมัติ (โหลดเฉพาะเพลงใหม่)</div>
-        `;
-        modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mOfflineHide">ซ่อนหน้าต่าง (โหลดต่อเบื้องหลัง)</button>`;
-        modalOverlay.classList.add("open");
-        const hideBtn = document.getElementById("mOfflineHide");
-        if (hideBtn) hideBtn.addEventListener("click", closeModal);
+      const updateProg = () => {
+        const pct = Math.round((done / total) * 100);
+        const txt = document.getElementById("offlineProgText");
+        const bar = document.getElementById("offlineProgBar");
+        if (txt) txt.textContent = `กำลังโหลด ${done} / ${total} เพลง (สำเร็จ ${newlySaved}${failed ? `, พลาด ${failed}` : ""})`;
+        if (bar) bar.style.width = pct + "%";
+        if (offlineDownloadLabel) offlineDownloadLabel.textContent = `กำลังโหลด (${done}/${total})`;
+        const fbLbl = document.getElementById("folderBtnLabel");
+        if (fbLbl) fbLbl.textContent = `กำลังโหลด ${done}/${total}`;
+      };
 
-        const updateProg = () => {
-          const pct = Math.round((done / total) * 100);
-          const txt = document.getElementById("offlineProgText");
-          const bar = document.getElementById("offlineProgBar");
-          if (txt) txt.textContent = `กำลังดำเนินการ ${done} / ${total} เพลง (ใหม่ ${newlySaved}${failed ? `, พลาด ${failed}` : ""})`;
-          if (bar) bar.style.width = pct + "%";
-          if (offlineDownloadLabel) offlineDownloadLabel.textContent = `กำลังโหลด (${done}/${total})`;
-          const fbLbl = document.getElementById("folderBtnLabel");
-          if (fbLbl) fbLbl.textContent = `กำลังโหลด ${done}/${total}`;
-        };
-
-        try {
-          const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-          for (const t of remoteTracks) {
+      try {
+        const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+        for (const t of selectedTracks) {
+          try {
+            let res = null;
             try {
-              const existing = await caches.match(t.url);
-              if (!existing) {
-                const res = await fetch(t.url, { mode: "cors" });
-                if (res && res.ok) {
-                  await cache.put(t.url, res.clone());
-                  newlySaved++;
-                } else {
-                  failed++;
-                }
-              }
-            } catch (err) {
+              res = await fetch(t.url, { mode: "cors" });
+            } catch (e1) {}
+            if ((!res || !res.ok) && t.fallbackUrl && t.fallbackUrl !== t.url) {
+              res = await fetch(t.fallbackUrl, { mode: "cors" });
+            }
+            if (res && res.ok) {
+              await cache.put(t.url, res.clone());
+              newlySaved++;
+            } else {
               failed++;
             }
-            done++;
-            updateProg();
+          } catch (err) {
+            failed++;
           }
-          const msg = failed === 0
-            ? `บันทึกเพลงออฟไลน์ครบ ${total} เพลงแล้ว (โหลดใหม่ ${newlySaved} เพลง)`
-            : `เสร็จแล้ว: สำเร็จ ${total - failed}/${total} เพลง (พลาด ${failed} เพลง)`;
-          showToast(msg);
-          const txt = document.getElementById("offlineProgText");
-          if (txt) txt.textContent = msg;
-        } catch (err) {
-          showToast("เกิดข้อผิดพลาดระหว่างโหลดเพลง");
-        } finally {
-          isOfflineDownloading = false;
-          if (offlineDownloadLabel) offlineDownloadLabel.textContent = "โหลดทุกเพลงเก็บไว้ออฟไลน์";
-          const fbLbl = document.getElementById("folderBtnLabel");
-          if (fbLbl) fbLbl.textContent = "โหลดเพลงฟังออฟไลน์";
+          done++;
+          updateProg();
         }
+        const msg = failed === 0
+          ? `ดาวน์โหลดเสร็จแล้ว ${newlySaved} เพลง`
+          : `สำเร็จ ${newlySaved}/${total} เพลง (พลาด ${failed} เพลง)`;
+        showToast(msg);
+        const txt = document.getElementById("offlineProgText");
+        if (txt) txt.textContent = msg;
+      } catch (err) {
+        showToast("เกิดข้อผิดพลาดระหว่างโหลดเพลง");
+      } finally {
+        isOfflineDownloading = false;
+        if (offlineDownloadLabel) offlineDownloadLabel.textContent = "เลือกโหลดเพลงออฟไลน์";
+        const fbLbl = document.getElementById("folderBtnLabel");
+        if (fbLbl) fbLbl.textContent = "เลือกโหลดออฟไลน์";
+      }
+    }
+
+    async function openOfflineManagerModal() {
+      closeDrawer();
+      if (!("caches" in window)) {
+        showToast("เบราว์เซอร์นี้ไม่รองรับการเก็บแคชเพลงออฟไลน์");
+        return;
+      }
+      if (isOfflineDownloading) {
+        showToast("กำลังโหลดเพลงเก็บไว้ในพื้นหลัง");
+        return;
+      }
+      const remoteTracks = tracks.filter((t) => t.isBuiltIn && t.url && !t.url.startsWith("blob:"));
+      if (remoteTracks.length === 0) {
+        showToast("ยังไม่พบรายชื่อเพลงสำหรับดาวน์โหลด");
+        return;
+      }
+
+      const savedSet = new Set();
+      for (const t of remoteTracks) {
+        try {
+          if (await caches.match(t.url)) savedSet.add(t.url);
+        } catch (e) {}
+      }
+
+      modalTitle.textContent = `เลือกโหลดเพลงออฟไลน์ (${savedSet.size}/${remoteTracks.length})`;
+      modalBody.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#94a3b8;">
+          <span>ติ๊กเฉพาะเพลงที่ต้องการเก็บในเครื่อง</span>
+          <button type="button" id="mOffToggleAll" style="background:none;border:none;color:#fbbf24;font-size:12px;cursor:pointer;font-family:inherit;">เลือกทั้งหมด</button>
+        </div>
+        <div id="offlinePickList" style="max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;"></div>
+      `;
+      modalActions.innerHTML = `
+        <button type="button" class="modal-btn modal-btn-cancel" id="mOffCancel">ปิด</button>
+        <button type="button" class="modal-btn modal-btn-ok" id="mOffStart" disabled style="opacity:0.55;">โหลดที่เลือก (0)</button>
+      `;
+
+      const listEl = document.getElementById("offlinePickList");
+      const startBtn = document.getElementById("mOffStart");
+      const toggleAllBtn = document.getElementById("mOffToggleAll");
+
+      const updateCount = () => {
+        const checked = listEl.querySelectorAll("input.off-chk:checked").length;
+        startBtn.textContent = `โหลดที่เลือก (${checked})`;
+        startBtn.disabled = checked === 0;
+        startBtn.style.opacity = checked === 0 ? "0.55" : "1";
+      };
+
+      const renderList = () => {
+        listEl.innerHTML = "";
+        remoteTracks.forEach((t, idx) => {
+          const isSaved = savedSet.has(t.url);
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);";
+
+          if (isSaved) {
+            row.innerHTML = `
+              <span style="color:#34d399;font-size:13px;flex-shrink:0;">✓</span>
+              <span style="flex:1;min-width:0;font-size:13px;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+              <span style="font-size:11px;color:#34d399;flex-shrink:0;">บันทึกแล้ว</span>
+              <button type="button" data-del-url="${idx}" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;font-family:inherit;flex-shrink:0;">ลบ</button>
+            `;
+            row.querySelector("span:nth-child(2)").textContent = t.name;
+            row.querySelector("button").addEventListener("click", async () => {
+              try {
+                const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+                await cache.delete(t.url);
+                savedSet.delete(t.url);
+                modalTitle.textContent = `เลือกโหลดเพลงออฟไลน์ (${savedSet.size}/${remoteTracks.length})`;
+                showToast(`ลบแคช "${t.name}" แล้ว`);
+                renderList();
+                updateCount();
+              } catch (e) {}
+            });
+          } else {
+            row.innerHTML = `
+              <input type="checkbox" class="off-chk" data-idx="${idx}" style="width:17px;height:17px;accent-color:#10b981;flex-shrink:0;cursor:pointer;" />
+              <span style="flex:1;min-width:0;font-size:13px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;"></span>
+              <span style="font-size:11px;color:#64748b;flex-shrink:0;">ยังไม่โหลด</span>
+            `;
+            row.querySelector("span:nth-child(2)").textContent = t.name;
+            const chk = row.querySelector("input");
+            chk.addEventListener("change", updateCount);
+            row.querySelector("span:nth-child(2)").addEventListener("click", () => {
+              chk.checked = !chk.checked;
+              updateCount();
+            });
+          }
+          listEl.appendChild(row);
+        });
+      };
+
+      renderList();
+      updateCount();
+
+      toggleAllBtn.addEventListener("click", () => {
+        const chks = Array.from(listEl.querySelectorAll("input.off-chk"));
+        if (chks.length === 0) return;
+        const shouldCheck = chks.some((c) => !c.checked);
+        chks.forEach((c) => { c.checked = shouldCheck; });
+        toggleAllBtn.textContent = shouldCheck ? "ยกเลิกทั้งหมด" : "เลือกทั้งหมด";
+        updateCount();
       });
+
+      document.getElementById("mOffCancel").addEventListener("click", closeModal);
+      startBtn.addEventListener("click", () => {
+        const picked = Array.from(listEl.querySelectorAll("input.off-chk:checked"))
+          .map((c) => remoteTracks[parseInt(c.dataset.idx, 10)])
+          .filter(Boolean);
+        startSelectiveOfflineDownload(picked);
+      });
+
+      modalOverlay.classList.add("open");
+    }
+
+    if (offlineDownloadBtn) {
+      offlineDownloadBtn.addEventListener("click", openOfflineManagerModal);
     }
 
     // รองรับการติดตั้งเป็นแอป (PWA) และอัปเดตอัตโนมัติบน GitHub Pages
