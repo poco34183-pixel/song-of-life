@@ -2158,6 +2158,13 @@
         <span class="drawer-label">ติดตั้งแอปลงเครื่อง</span>
       </button>
 
+      <button type="button" class="drawer-item" id="offlineDownloadBtn" style="color:#34d399;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#34d399;">
+          <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
+        </svg>
+        <span class="drawer-label" id="offlineDownloadLabel">โหลดทุกเพลงเก็บไว้ออฟไลน์</span>
+      </button>
+
       <div class="drawer-playlists-bar">
         <span class="drawer-playlists-title">PLAYLISTS:</span>
         <span class="drawer-line"></span>
@@ -2546,11 +2553,12 @@
         <span>เลือกไฟล์ MP3</span>
       </button>
 
-      <button type="button" id="folderBtn" class="upload-btn folder-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+      <button type="button" id="folderBtn" class="upload-btn folder-btn" style="font-size:10.5px;gap:4px;padding-left:6px;padding-right:6px;" title="โหลดเพลงฟังออฟไลน์">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="flex-shrink:0;">
+          <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
         </svg>
-        <span>เลือกทั้งโฟลเดอร์</span>
+        <span id="folderBtnLabel" style="white-space:nowrap;">โหลดเพลงฟังออฟไลน์</span>
       </button>
     </div>
 
@@ -3952,7 +3960,10 @@
     }
 
     uploadBtn.addEventListener("click", () => fileInput.click());
-    folderBtn.addEventListener("click", () => folderInput.click());
+    folderBtn.addEventListener("click", () => {
+      const dlBtn = document.getElementById("offlineDownloadBtn");
+      if (dlBtn) dlBtn.click();
+    });
     fileInput.addEventListener("change", async (e) => { await handleFiles(e.target.files); fileInput.value = ""; });
     folderInput.addEventListener("change", async (e) => { await handleFiles(e.target.files); folderInput.value = ""; });
 
@@ -4762,14 +4773,74 @@
       btn.addEventListener("click", () => handleTrackMenuAction(btn.dataset.action));
     });
 
-    async function initApp() {
-      loadPrefs();
-      const builtInTracks = DEFAULT_SONGS.map((item, idx) => ({
-        id: `builtin_${idx}`,
+    const REMOTE_SONGS_API = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/songs";
+    const REMOTE_SONGS_BASE = "https://poco34183-pixel.github.io/song-of-life/www/songs/";
+    const REMOTE_SONGS_CACHE_KEY = "sol_remote_songs_v1";
+    const OFFLINE_AUDIO_CACHE = "song-of-life-songs-v1";
+
+    function loadCachedRemoteSongs() {
+      try {
+        const raw = localStorage.getItem(REMOTE_SONGS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function buildBuiltInTracks(songList) {
+      return songList.map((item, idx) => ({
+        id: item.id || `builtin_${idx}`,
         name: item.name,
-        url: item.file,
+        url: item.url || item.file,
         isBuiltIn: true
       }));
+    }
+
+    async function syncRemoteSongs() {
+      try {
+        if (!navigator.onLine) return;
+        const res = await fetch(REMOTE_SONGS_API, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data)) return;
+        const mp3s = data
+          .filter((f) => f && f.type === "file" && typeof f.name === "string" && /\.mp3$/i.test(f.name))
+          .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }));
+        if (mp3s.length === 0) return;
+
+        const remoteList = mp3s.map((f) => ({
+          id: "remote_" + f.name,
+          name: f.name.replace(/\.mp3$/i, ""),
+          file: REMOTE_SONGS_BASE + encodeURIComponent(f.name),
+          url: REMOTE_SONGS_BASE + encodeURIComponent(f.name)
+        }));
+
+        try {
+          localStorage.setItem(REMOTE_SONGS_CACHE_KEY, JSON.stringify(remoteList));
+        } catch (e) {}
+
+        const userTracks = tracks.filter((t) => !t.isBuiltIn);
+        const currentTrackId = currentIndex >= 0 && tracks[currentIndex] ? tracks[currentIndex].id : null;
+        const newBuiltIn = buildBuiltInTracks(remoteList);
+        tracks = [...newBuiltIn, ...userTracks];
+        if (currentTrackId) {
+          const foundIdx = tracks.findIndex((t) => t.id === currentTrackId);
+          currentIndex = foundIdx >= 0 ? foundIdx : -1;
+        }
+        storageStatusEl.textContent = "ซิงก์เพลงล่าสุดแล้ว";
+        updateDrawerUI();
+        renderPlaylist();
+      } catch (e) {
+        // ออฟไลน์หรือยังดึงไม่ได้ — ใช้รายชื่อเดิมต่อ
+      }
+    }
+
+    async function initApp() {
+      loadPrefs();
+      const cachedRemote = loadCachedRemoteSongs();
+      const builtInTracks = buildBuiltInTracks(cachedRemote || DEFAULT_SONGS);
 
       try {
         db = await openDatabase();
@@ -4821,11 +4892,11 @@
         modalTitle.textContent = "มีเวอร์ชันใหม่พร้อมอัปเดต";
         modalBody.innerHTML = `
           พบแอปบทเพลงแห่งชีวิตเวอร์ชันใหม่ <b style="color:#fbbf24;">${remoteName}</b> (ในเครื่องของคุณคือ v${APP_VERSION_NAME})<br/><br/>
-          กดปุ่ม <b>"อัปเดตเลย"</b> เพื่อดาวน์โหลด แล้วแตะติดตั้งทับแอปเดิมได้เลย (เพลงและรายการโปรดไม่หายครับ)
+          กดปุ่ม <b>"อัปเดต"</b> เพื่อดาวน์โหลด แล้วแตะติดตั้งทับแอปเดิมได้เลย (เพลงและรายการโปรดไม่หาย)
         `;
         modalActions.innerHTML = `
           <button type="button" class="modal-btn modal-btn-cancel" id="mUpdLater">ไว้ทีหลัง</button>
-          <button type="button" class="modal-btn modal-btn-ok" id="mUpdNow">อัปเดตเลย</button>
+          <button type="button" class="modal-btn modal-btn-ok" id="mUpdNow">อัปเดต</button>
         `;
         modalOverlay.classList.add("open");
         document.getElementById("mUpdLater").addEventListener("click", closeModal);
@@ -4839,7 +4910,100 @@
     }
 
     initApp();
-    setTimeout(checkForAppUpdate, 2500);
+    setTimeout(syncRemoteSongs, 800);
+    setTimeout(checkForAppUpdate, 3000);
+
+    let isOfflineDownloading = false;
+    const offlineDownloadBtn = document.getElementById("offlineDownloadBtn");
+    const offlineDownloadLabel = document.getElementById("offlineDownloadLabel");
+
+    if (offlineDownloadBtn) {
+      offlineDownloadBtn.addEventListener("click", async () => {
+        closeDrawer();
+        if (!("caches" in window)) {
+          showToast("เบราว์เซอร์นี้ไม่รองรับการเก็บแคชเพลงออฟไลน์");
+          return;
+        }
+        if (isOfflineDownloading) {
+          showToast("กำลังโหลดเพลงเก็บไว้ในพื้นหลัง");
+          return;
+        }
+        const remoteTracks = tracks.filter((t) => t.isBuiltIn && t.url && !t.url.startsWith("blob:"));
+        if (remoteTracks.length === 0) {
+          showToast("ยังไม่พบรายชื่อเพลงสำหรับดาวน์โหลด");
+          return;
+        }
+        if (!navigator.onLine) {
+          showToast("กรุณาต่ออินเทอร์เน็ตก่อนโหลดเพลงเก็บไว้");
+          return;
+        }
+
+        isOfflineDownloading = true;
+        let done = 0;
+        let newlySaved = 0;
+        let failed = 0;
+        const total = remoteTracks.length;
+
+        modalTitle.textContent = "โหลดเพลงเก็บไว้ฟังออฟไลน์";
+        modalBody.innerHTML = `
+          <div id="offlineProgText" style="margin-bottom:10px;color:#e2e8f0;">กำลังเตรียมดาวน์โหลด 0 / ${total} เพลง...</div>
+          <div style="width:100%;height:10px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;">
+            <div id="offlineProgBar" style="width:0%;height:100%;background:linear-gradient(90deg,#10b981,#fbbf24);transition:width 0.25s;"></div>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:#94a3b8;">เพลงที่เคยโหลดแล้วจะถูกข้ามอัตโนมัติ (โหลดเฉพาะเพลงใหม่)</div>
+        `;
+        modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mOfflineHide">ซ่อนหน้าต่าง (โหลดต่อเบื้องหลัง)</button>`;
+        modalOverlay.classList.add("open");
+        const hideBtn = document.getElementById("mOfflineHide");
+        if (hideBtn) hideBtn.addEventListener("click", closeModal);
+
+        const updateProg = () => {
+          const pct = Math.round((done / total) * 100);
+          const txt = document.getElementById("offlineProgText");
+          const bar = document.getElementById("offlineProgBar");
+          if (txt) txt.textContent = `กำลังดำเนินการ ${done} / ${total} เพลง (ใหม่ ${newlySaved}${failed ? `, พลาด ${failed}` : ""})`;
+          if (bar) bar.style.width = pct + "%";
+          if (offlineDownloadLabel) offlineDownloadLabel.textContent = `กำลังโหลด (${done}/${total})`;
+          const fbLbl = document.getElementById("folderBtnLabel");
+          if (fbLbl) fbLbl.textContent = `กำลังโหลด ${done}/${total}`;
+        };
+
+        try {
+          const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+          for (const t of remoteTracks) {
+            try {
+              const existing = await caches.match(t.url);
+              if (!existing) {
+                const res = await fetch(t.url, { mode: "cors" });
+                if (res && res.ok) {
+                  await cache.put(t.url, res.clone());
+                  newlySaved++;
+                } else {
+                  failed++;
+                }
+              }
+            } catch (err) {
+              failed++;
+            }
+            done++;
+            updateProg();
+          }
+          const msg = failed === 0
+            ? `บันทึกเพลงออฟไลน์ครบ ${total} เพลงแล้ว (โหลดใหม่ ${newlySaved} เพลง)`
+            : `เสร็จแล้ว: สำเร็จ ${total - failed}/${total} เพลง (พลาด ${failed} เพลง)`;
+          showToast(msg);
+          const txt = document.getElementById("offlineProgText");
+          if (txt) txt.textContent = msg;
+        } catch (err) {
+          showToast("เกิดข้อผิดพลาดระหว่างโหลดเพลง");
+        } finally {
+          isOfflineDownloading = false;
+          if (offlineDownloadLabel) offlineDownloadLabel.textContent = "โหลดทุกเพลงเก็บไว้ออฟไลน์";
+          const fbLbl = document.getElementById("folderBtnLabel");
+          if (fbLbl) fbLbl.textContent = "โหลดเพลงฟังออฟไลน์";
+        }
+      });
+    }
 
     // รองรับการติดตั้งเป็นแอป (PWA) และอัปเดตอัตโนมัติบน GitHub Pages
     let deferredInstallPrompt = null;
