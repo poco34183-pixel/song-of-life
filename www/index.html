@@ -640,14 +640,15 @@
 
     @keyframes goldBurstAnim {
       0% {
-        transform: translate(-50%, -50%) scale(0.28);
-        opacity: 0.92;
+        transform: translate(-50%, -50%) scale(0.35);
+        opacity: 0.98;
       }
-      40% {
-        opacity: 0.72;
+      45% {
+        transform: translate(-50%, -50%) scale(0.95);
+        opacity: 0.85;
       }
       100% {
-        transform: translate(-50%, -50%) scale(1.95);
+        transform: translate(-50%, -50%) scale(1.0);
         opacity: 0;
       }
     }
@@ -663,14 +664,14 @@
 
     .global-gold-burst {
       position: fixed;
-      width: 112px;
-      height: 112px;
+      width: 1cm;
+      height: 1cm;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(254, 240, 138, 0.52) 0%, rgba(251, 191, 36, 0.32) 36%, rgba(245, 158, 11, 0.1) 64%, transparent 82%);
-      filter: blur(5px);
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.92) 0%, rgba(251, 191, 36, 0.68) 45%, rgba(245, 158, 11, 0.25) 75%, transparent 100%);
+      filter: blur(2px);
       pointer-events: none;
       z-index: 9999;
-      animation: goldBurstAnim 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: goldBurstAnim 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       will-change: transform, opacity;
     }
 
@@ -5427,7 +5428,7 @@
       clearTimeout(buddhaAuraTimer);
       buddhaAuraTimer = setTimeout(() => {
         playlistBgWrap.classList.remove("aura-active");
-      }, 2200);
+      }, 5000);
     }
     if (playlistBgWrap) {
       playlistBgWrap.addEventListener("touchstart", triggerBuddhaAura, { passive: true });
