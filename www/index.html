@@ -3800,19 +3800,42 @@
       requestAnimationFrame(() => applyWheelEffect(playlistEl, ".track-row"));
     }
 
-    function loadAndPlay(index, startTime = 0) {
+    let lastBlobFallbackUrl = "";
+    let triedFallbackForIndex = -1;
+
+    async function loadAndPlay(index, startTime = 0) {
       if (index < 0 || index >= tracks.length) return;
       currentIndex = index;
+      triedFallbackForIndex = -1;
       const track = tracks[currentIndex];
-      audio.src = (track.isBuiltIn && !/^https?:\/\//i.test(track.url) && !track.url.includes("%"))
-        ? encodeURI(track.url)
-        : track.url;
-      audio.load();
-      audio.playbackRate = playbackRate;
       songTitleEl.textContent = track.name;
+      songStatusEl.textContent = "กำลังโหลดเสียง...";
       abPointA = null;
       abPointB = null;
       updateNowPlayingScreenMeta();
+      updateNowPlayingBadges();
+      renderPlaylist();
+
+      let targetSrc = (track.isBuiltIn && !/^https?:\/\//i.test(track.url) && !track.url.includes("%"))
+        ? encodeURI(track.url)
+        : track.url;
+
+      // หากเคยโหลดเก็บไว้ออฟไลน์แล้ว ให้เปิดจากแคชโดยตรงพร้อมระบุ audio/mpeg
+      if ("caches" in window && track.isBuiltIn && /^https?:\/\//i.test(targetSrc)) {
+        try {
+          const cached = await caches.match(targetSrc);
+          if (cached) {
+            const buf = await cached.arrayBuffer();
+            if (lastBlobFallbackUrl) { URL.revokeObjectURL(lastBlobFallbackUrl); lastBlobFallbackUrl = ""; }
+            lastBlobFallbackUrl = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+            targetSrc = lastBlobFallbackUrl;
+          }
+        } catch (e) {}
+      }
+
+      audio.src = targetSrc;
+      audio.load();
+      audio.playbackRate = playbackRate;
       updateMediaSession(track, true);
       audio.play().then(() => {
         if (startTime > 0 && isFinite(startTime)) {
@@ -3822,8 +3845,6 @@
       }).catch(() => {
         updatePlayState(false);
       });
-      updateNowPlayingBadges();
-      renderPlaylist();
     }
 
     function getRandomIndex() {
@@ -4517,10 +4538,28 @@
       npRemainingTimeEl.textContent = "-" + formatTime(Math.max(0, audio.duration - audio.currentTime));
     });
 
-    audio.addEventListener("error", () => {
+    audio.addEventListener("error", async () => {
+      const track = currentIndex >= 0 ? tracks[currentIndex] : null;
+      if (track && track.isBuiltIn && triedFallbackForIndex !== currentIndex && (track.fallbackUrl || track.url)) {
+        triedFallbackForIndex = currentIndex;
+        const altUrl = track.fallbackUrl || track.url;
+        songStatusEl.textContent = "กำลังลองโหลดจากแหล่งสำรอง...";
+        try {
+          const res = await fetch(altUrl, { mode: "cors" });
+          if (res && res.ok) {
+            const buf = await res.arrayBuffer();
+            if (lastBlobFallbackUrl) { URL.revokeObjectURL(lastBlobFallbackUrl); lastBlobFallbackUrl = ""; }
+            lastBlobFallbackUrl = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+            audio.src = lastBlobFallbackUrl;
+            audio.load();
+            audio.play().then(() => updatePlayState(true)).catch(() => updatePlayState(false));
+            return;
+          }
+        } catch (e) {}
+      }
       updatePlayState(false);
-      songStatusEl.textContent = "ไม่พบไฟล์เสียงในโฟลเดอร์ songs/";
-      showToast("ไม่พบไฟล์ MP3 นี้ในโฟลเดอร์ songs/", true);
+      songStatusEl.textContent = "โหลดไฟล์เสียงไม่สำเร็จ กรุณาเช็กเน็ตหรือไฟล์ MP3";
+      showToast("โหลดไฟล์เสียงไม่สำเร็จ กรุณาเช็กไฟล์ MP3 ใน www/songs/", true);
     });
 
     progressBar.addEventListener("input", () => {
@@ -4777,7 +4816,7 @@
 
     const REMOTE_SONGS_API = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/songs";
     const REMOTE_SONGS_BASE = "https://poco34183-pixel.github.io/song-of-life/www/songs/";
-    const REMOTE_SONGS_CACHE_KEY = "sol_remote_songs_v2";
+    const REMOTE_SONGS_CACHE_KEY = "sol_remote_songs_v3";
     const OFFLINE_AUDIO_CACHE = "song-of-life-songs-v1";
 
     function loadCachedRemoteSongs() {
@@ -4796,6 +4835,7 @@
         id: item.id || `builtin_${idx}`,
         name: item.name,
         url: item.url || item.file,
+        fallbackUrl: item.fallbackUrl || "",
         isBuiltIn: true
       }));
     }
@@ -4813,14 +4853,14 @@
         if (mp3s.length === 0) return;
 
         const remoteList = mp3s.map((f) => {
-          const safeUrl = (f.download_url && typeof f.download_url === "string")
-            ? f.download_url
-            : (REMOTE_SONGS_BASE + encodeURIComponent(f.name));
+          const pagesUrl = REMOTE_SONGS_BASE + encodeURIComponent(f.name);
+          const rawUrl = (f.download_url && typeof f.download_url === "string") ? f.download_url : pagesUrl;
           return {
             id: "remote_" + f.name,
             name: f.name.replace(/\.mp3$/i, ""),
-            file: safeUrl,
-            url: safeUrl
+            file: pagesUrl,
+            url: pagesUrl,
+            fallbackUrl: rawUrl
           };
         });
 
