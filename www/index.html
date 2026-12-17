@@ -3263,7 +3263,7 @@
         กลุ่ม: line โอเพนแชท<br/>
         : ธรรมะ ,คติธรรม<br/><br/>
         <span style="color:#94a3b8;font-size:12px;">Developed by: Smajaro</span><br/><br/>
-        <span style="color:#cbd5e1;font-size:12px;font-weight:600;">เวอร์ชั่น 1.0</span>
+        <span style="color:#cbd5e1;font-size:12px;font-weight:600;">เวอร์ชั่น ${APP_VERSION_NAME}</span>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ปิด</button>`;
       modalOverlay.classList.add("open");
@@ -4794,7 +4794,52 @@
       }
     }
 
+    const APP_VERSION_CODE = 1; // auto-updated by GitHub Actions
+    const APP_VERSION_NAME = "1.0"; // auto-updated by GitHub Actions
+    const UPDATE_API_URL = "https://api.github.com/repos/poco34183-pixel/song-of-life/releases/latest";
+    const FALLBACK_APK_URL = "https://github.com/poco34183-pixel/song-of-life/releases/latest/download/app-release.apk";
+
+    async function checkForAppUpdate() {
+      try {
+        if (!navigator.onLine) return;
+        const res = await fetch(UPDATE_API_URL, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const tag = String(data.tag_name || "");
+        const match = tag.match(/(\d+)/);
+        if (!match) return;
+        const remoteCode = parseInt(match[1], 10);
+        if (!Number.isFinite(remoteCode) || remoteCode <= APP_VERSION_CODE) return;
+
+        let apkUrl = FALLBACK_APK_URL;
+        if (Array.isArray(data.assets)) {
+          const apkAsset = data.assets.find((a) => a && typeof a.name === "string" && a.name.toLowerCase().endsWith(".apk"));
+          if (apkAsset && apkAsset.browser_download_url) apkUrl = apkAsset.browser_download_url;
+        }
+        const remoteName = data.name || ("1." + remoteCode);
+
+        modalTitle.textContent = "มีเวอร์ชันใหม่พร้อมอัปเดต";
+        modalBody.innerHTML = `
+          พบแอปบทเพลงแห่งชีวิตเวอร์ชันใหม่ <b style="color:#fbbf24;">${remoteName}</b> (ในเครื่องของคุณคือ v${APP_VERSION_NAME})<br/><br/>
+          กดปุ่ม <b>"อัปเดตเลย"</b> เพื่อดาวน์โหลด แล้วแตะติดตั้งทับแอปเดิมได้เลย (เพลงและรายการโปรดไม่หายครับ)
+        `;
+        modalActions.innerHTML = `
+          <button type="button" class="modal-btn modal-btn-cancel" id="mUpdLater">ไว้ทีหลัง</button>
+          <button type="button" class="modal-btn modal-btn-ok" id="mUpdNow">อัปเดตเลย</button>
+        `;
+        modalOverlay.classList.add("open");
+        document.getElementById("mUpdLater").addEventListener("click", closeModal);
+        document.getElementById("mUpdNow").addEventListener("click", () => {
+          closeModal();
+          window.open(apkUrl, "_blank", "noopener");
+        });
+      } catch (e) {
+        // ออฟไลน์หรือยังไม่มี Release — ข้ามเงียบๆ
+      }
+    }
+
     initApp();
+    setTimeout(checkForAppUpdate, 2500);
 
     // รองรับการติดตั้งเป็นแอป (PWA) และอัปเดตอัตโนมัติบน GitHub Pages
     let deferredInstallPrompt = null;
