@@ -3324,6 +3324,12 @@
 
     async function shareAppLink() {
       const shareText = "แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่\n" + APP_DOWNLOAD_URL;
+      if (window.AndroidMedia && typeof window.AndroidMedia.share === "function") {
+        try {
+          window.AndroidMedia.share(shareText);
+          return;
+        } catch (e) {}
+      }
       const shareData = {
         title: "บทเพลงแห่งชีวิต",
         text: "แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่",
