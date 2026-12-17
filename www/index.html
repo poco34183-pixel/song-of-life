@@ -456,9 +456,48 @@
     }
 
     /* ช่องค้นหาเพลง */
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
     .search-wrap {
       position: relative;
-      margin-bottom: 10px;
+      flex: 1;
+      min-width: 0;
+      margin-bottom: 0;
+    }
+
+    .mp3-mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px dashed rgba(251, 191, 36, 0.58);
+      color: #fbbf24;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .mp3-mini-btn:active {
+      transform: scale(0.95);
+      background: rgba(251, 191, 36, 0.24);
+    }
+
+    .mp3-mini-btn.drag-over {
+      background: rgba(251, 191, 36, 0.3);
+      border-style: solid;
     }
 
     .search-icon {
@@ -2251,12 +2290,7 @@
         <span class="drawer-label">ดาวน์โหลดและแชร์</span>
       </button>
 
-      <button type="button" class="drawer-item" id="uploadBtn" style="color:#e2e8f0;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="color:#fbbf24;">
-          <path d="M12 5v14M5 12h14"/>
-        </svg>
-        <span class="drawer-label" style="font-size:13.5px;white-space:nowrap;">เลือกไฟล์ MP3</span>
-      </button>
+
 
       <div class="drawer-playlists-bar">
         <span class="drawer-playlists-title">PLAYLISTS:</span>
@@ -2658,17 +2692,28 @@
     <input type="file" id="fileInput" class="hidden-input" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple />
     <input type="file" id="folderInput" class="hidden-input" webkitdirectory directory multiple />
 
-    <div class="search-wrap">
-      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
-      <input type="text" id="searchInput" class="search-input" placeholder="ค้นหาชื่อธรรมะหรือบทเพลง..." aria-label="ค้นหาชื่อเพลง" />
-      <button type="button" id="clearSearchBtn" class="clear-search" title="ล้างคำค้นหา" aria-label="ล้างคำค้นหา">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <line x1="18" y1="6" x2="6" y2="18"/>
-          <line x1="6" y1="6" x2="18" y2="18"/>
+    <div class="search-row">
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
+        <input type="text" id="searchInput" class="search-input" placeholder="ค้นหาธรรมะหรือบทเพลง..." aria-label="ค้นหาชื่อเพลง" />
+        <button type="button" id="clearSearchBtn" class="clear-search" title="ล้างคำค้นหา" aria-label="ล้างคำค้นหา">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <button type="button" id="uploadBtn" class="mp3-mini-btn" title="เพิ่มไฟล์ MP3 จากเครื่อง" aria-label="เพิ่มไฟล์ MP3">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+        <span>MP3</span>
       </button>
     </div>
 
@@ -4159,7 +4204,7 @@
       });
     }
 
-    uploadBtn.addEventListener("click", () => { closeDrawer(); fileInput.click(); });
+    uploadBtn.addEventListener("click", () => fileInput.click());
     folderBtn.addEventListener("click", () => {
       openOfflineManagerModal();
     });
