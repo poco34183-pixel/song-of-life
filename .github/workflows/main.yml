@@ -80,7 +80,7 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Enable native background playback, lock-screen widget, and share sheet
+      - name: Enable native background playback, gold-framed lock-screen art, share sheet, and home widget
         run: |
           python3 - << 'EOF'
           import os, glob, re
@@ -107,8 +107,129 @@ jobs:
                 '            android:foregroundServiceType="mediaPlayback" />\n'
               )
               m = m.replace("</application>", svc + "    </application>", 1)
+            if "MusicWidgetProvider" not in m:
+              rcv = (
+                '        <receiver\n'
+                '            android:name=".MusicWidgetProvider"\n'
+                '            android:exported="true">\n'
+                '            <intent-filter>\n'
+                '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+                '            </intent-filter>\n'
+                '            <meta-data\n'
+                '                android:name="android.appwidget.provider"\n'
+                '                android:resource="@xml/widget_music_info" />\n'
+                '        </receiver>\n'
+              )
+              m = m.replace("</application>", rcv + "    </application>", 1)
             with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(m)
+
+          res_dir = "android/app/src/main/res"
+          for sub in ("drawable", "layout", "xml"):
+            os.makedirs(os.path.join(res_dir, sub), exist_ok=True)
+
+          with open(os.path.join(res_dir, "drawable", "widget_gold_bg.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+              '    <solid android:color="#EB080C14" />\n'
+              '    <corners android:radius="18dp" />\n'
+              '    <stroke android:width="1.5dp" android:color="#FBBF24" />\n'
+              '</shape>\n'
+            )
+
+          with open(os.path.join(res_dir, "xml", "widget_music_info.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '    android:minWidth="250dp"\n'
+              '    android:minHeight="62dp"\n'
+              '    android:targetCellWidth="4"\n'
+              '    android:targetCellHeight="1"\n'
+              '    android:resizeMode="horizontal"\n'
+              '    android:updatePeriodMillis="0"\n'
+              '    android:initialLayout="@layout/widget_music_player"\n'
+              '    android:widgetCategory="home_screen" />\n'
+            )
+
+          with open(os.path.join(res_dir, "layout", "widget_music_player.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '    android:id="@+id/widget_root"\n'
+              '    android:layout_width="match_parent"\n'
+              '    android:layout_height="wrap_content"\n'
+              '    android:orientation="horizontal"\n'
+              '    android:gravity="center_vertical"\n'
+              '    android:padding="10dp"\n'
+              '    android:background="@drawable/widget_gold_bg">\n'
+              '\n'
+              '    <ImageView\n'
+              '        android:id="@+id/widget_icon"\n'
+              '        android:layout_width="44dp"\n'
+              '        android:layout_height="44dp"\n'
+              '        android:scaleType="centerCrop"\n'
+              '        android:src="@mipmap/ic_launcher"\n'
+              '        android:contentDescription="บทเพลงแห่งชีวิต" />\n'
+              '\n'
+              '    <LinearLayout\n'
+              '        android:layout_width="0dp"\n'
+              '        android:layout_height="wrap_content"\n'
+              '        android:layout_weight="1"\n'
+              '        android:orientation="vertical"\n'
+              '        android:paddingStart="10dp"\n'
+              '        android:paddingEnd="6dp">\n'
+              '\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_title"\n'
+              '            android:layout_width="match_parent"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:text="บทเพลงแห่งชีวิต"\n'
+              '            android:textColor="#FBBF24"\n'
+              '            android:textSize="14sp"\n'
+              '            android:textStyle="bold"\n'
+              '            android:singleLine="true"\n'
+              '            android:ellipsize="end" />\n'
+              '\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_artist"\n'
+              '            android:layout_width="match_parent"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:text="วัดป่าสักง่า"\n'
+              '            android:textColor="#CBD5E1"\n'
+              '            android:textSize="12sp"\n'
+              '            android:singleLine="true"\n'
+              '            android:ellipsize="end" />\n'
+              '    </LinearLayout>\n'
+              '\n'
+              '    <ImageButton\n'
+              '        android:id="@+id/widget_prev"\n'
+              '        android:layout_width="36dp"\n'
+              '        android:layout_height="36dp"\n'
+              '        android:background="@android:color/transparent"\n'
+              '        android:src="@android:drawable/ic_media_previous"\n'
+              '        android:tint="#FDE68A"\n'
+              '        android:contentDescription="ก่อนหน้า" />\n'
+              '\n'
+              '    <ImageButton\n'
+              '        android:id="@+id/widget_toggle"\n'
+              '        android:layout_width="40dp"\n'
+              '        android:layout_height="40dp"\n'
+              '        android:background="@android:color/transparent"\n'
+              '        android:src="@android:drawable/ic_media_play"\n'
+              '        android:tint="#FBBF24"\n'
+              '        android:contentDescription="เล่นหรือหยุด" />\n'
+              '\n'
+              '    <ImageButton\n'
+              '        android:id="@+id/widget_next"\n'
+              '        android:layout_width="36dp"\n'
+              '        android:layout_height="36dp"\n'
+              '        android:background="@android:color/transparent"\n'
+              '        android:src="@android:drawable/ic_media_next"\n'
+              '        android:tint="#FDE68A"\n'
+              '        android:contentDescription="ถัดไป" />\n'
+              '</LinearLayout>\n'
+            )
 
           ma_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
           if ma_files:
@@ -118,6 +239,79 @@ jobs:
               orig = f.read()
             pkg_match = re.search(r"package\s+([\w.]+);", orig)
             pkg_name = pkg_match.group(1) if pkg_match else "com.songsoflife.app"
+
+            widget_java = f'''package {pkg_name};
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.widget.RemoteViews;
+
+          public class MusicWidgetProvider extends AppWidgetProvider {{
+              private static final String PREFS = "sol_widget_prefs";
+
+              @Override
+              public void onUpdate(Context context, AppWidgetManager mgr, int[] appWidgetIds) {{
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  String title = sp.getString("title", "บทเพลงแห่งชีวิต");
+                  String artist = sp.getString("artist", "วัดป่าสักง่า");
+                  boolean playing = sp.getBoolean("playing", false);
+                  for (int id : appWidgetIds) {{
+                      updateSingle(context, mgr, id, title, artist, playing);
+                  }}
+              }}
+
+              public static void updateAll(Context context, String title, String artist, boolean playing) {{
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  sp.edit()
+                      .putString("title", title)
+                      .putString("artist", artist)
+                      .putBoolean("playing", playing)
+                      .apply();
+                  AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+                  int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MusicWidgetProvider.class));
+                  for (int id : ids) {{
+                      updateSingle(context, mgr, id, title, artist, playing);
+                  }}
+              }}
+
+              private static PendingIntent servicePi(Context ctx, int reqCode, String action) {{
+                  Intent i = new Intent(ctx, MediaPlaybackService.class).setAction(action);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  if (Build.VERSION.SDK_INT >= 26) {{
+                      return PendingIntent.getForegroundService(ctx, reqCode, i, flags);
+                  }}
+                  return PendingIntent.getService(ctx, reqCode, i, flags);
+              }}
+
+              private static void updateSingle(Context ctx, AppWidgetManager mgr, int widgetId,
+                      String title, String artist, boolean playing) {{
+                  RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_music_player);
+                  rv.setTextViewText(R.id.widget_title, title);
+                  rv.setTextViewText(R.id.widget_artist, artist);
+                  rv.setImageViewResource(R.id.widget_toggle,
+                      playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+
+                  Intent openIntent = new Intent(ctx, MainActivity.class);
+                  openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent openPi = PendingIntent.getActivity(ctx, 200, openIntent,
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  rv.setOnClickPendingIntent(R.id.widget_root, openPi);
+                  rv.setOnClickPendingIntent(R.id.widget_icon, openPi);
+
+                  rv.setOnClickPendingIntent(R.id.widget_prev, servicePi(ctx, 201, MediaPlaybackService.ACTION_PREV));
+                  rv.setOnClickPendingIntent(R.id.widget_toggle, servicePi(ctx, 202, MediaPlaybackService.ACTION_TOGGLE));
+                  rv.setOnClickPendingIntent(R.id.widget_next, servicePi(ctx, 203, MediaPlaybackService.ACTION_NEXT));
+
+                  mgr.updateAppWidget(widgetId, rv);
+              }}
+          }}
+          '''
 
             service_java = f'''package {pkg_name};
 
@@ -130,6 +324,11 @@ jobs:
           import android.content.pm.ServiceInfo;
           import android.graphics.Bitmap;
           import android.graphics.BitmapFactory;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Paint;
+          import android.graphics.Rect;
+          import android.graphics.RectF;
           import android.media.MediaMetadata;
           import android.media.session.MediaSession;
           import android.media.session.PlaybackState;
@@ -191,6 +390,7 @@ jobs:
                       }}
                   }}
                   updateMediaSession();
+                  MusicWidgetProvider.updateAll(this, currentTitle, currentArtist, isPlaying);
                   Notification notif = buildNotification();
                   if (Build.VERSION.SDK_INT >= 29) {{
                       startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -204,13 +404,38 @@ jobs:
                   return START_STICKY;
               }}
 
+              private Bitmap createGoldFramedArt(Bitmap src) {{
+                  int size = 256;
+                  Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                  Canvas canvas = new Canvas(out);
+                  Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  bgPaint.setColor(Color.parseColor("#0B0F1A"));
+                  RectF outer = new RectF(4, 4, size - 4, size - 4);
+                  canvas.drawRoundRect(outer, 34, 34, bgPaint);
+
+                  if (src != null) {{
+                      int pad = 14;
+                      Rect dst = new Rect(pad, pad, size - pad, size - pad);
+                      canvas.drawBitmap(src, null, dst, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
+                  }}
+
+                  Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  borderPaint.setStyle(Paint.Style.STROKE);
+                  borderPaint.setStrokeWidth(6f);
+                  borderPaint.setColor(Color.parseColor("#FBBF24"));
+                  RectF strokeRect = new RectF(5, 5, size - 5, size - 5);
+                  canvas.drawRoundRect(strokeRect, 34, 34, borderPaint);
+                  return out;
+              }}
+
               private void updateMediaSession() {{
                   MediaMetadata.Builder meta = new MediaMetadata.Builder()
                       .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
                       .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
                       .putString(MediaMetadata.METADATA_KEY_ALBUM, "บทเพลงแห่งชีวิต");
-                  Bitmap art = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
-                  if (art != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
+                  Bitmap rawArt = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
+                  Bitmap framedArt = createGoldFramedArt(rawArt);
+                  if (framedArt != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, framedArt);
                   mediaSession.setMetadata(meta.build());
 
                   long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
@@ -372,23 +597,27 @@ jobs:
 
                   @JavascriptInterface
                   public void share(String text) {{
-                      Intent sendIntent = new Intent(Intent.ACTION_SEND);
-                      sendIntent.setType("text/plain");
-                      sendIntent.putExtra(Intent.EXTRA_SUBJECT, "บทเพลงแห่งชีวิต");
-                      sendIntent.putExtra(Intent.EXTRA_TEXT, text);
-                      Intent chooser = Intent.createChooser(sendIntent, "แชร์แอป บทเพลงแห่งชีวิต");
-                      chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                      startActivity(chooser);
+                      MainActivity.this.runOnUiThread(() -> {{
+                          Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                          sendIntent.setType("text/plain");
+                          sendIntent.putExtra(Intent.EXTRA_SUBJECT, "บทเพลงแห่งชีวิต");
+                          sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                          Intent chooser = Intent.createChooser(sendIntent, "แชร์แอป บทเพลงแห่งชีวิต");
+                          chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          startActivity(chooser);
+                      }});
                   }}
               }}
           }}
           '''
 
+            with open(os.path.join(pkg_dir, "MusicWidgetProvider.java"), "w", encoding="utf-8") as f:
+              f.write(widget_java)
             with open(os.path.join(pkg_dir, "MediaPlaybackService.java"), "w", encoding="utf-8") as f:
               f.write(service_java)
             with open(ma_path, "w", encoding="utf-8") as f:
               f.write(main_java)
-            print("Native MediaPlaybackService and MainActivity bridge written successfully.")
+            print("Native MusicWidgetProvider, gold-framed MediaPlaybackService, and MainActivity written successfully.")
           EOF
 
       - name: Apply custom app icon
