@@ -2124,6 +2124,18 @@
       background: #fbbf24;
       color: #0f172a;
     }
+    @keyframes dlArrowDrop {
+      0%   { transform: translateY(-2.5px); opacity: 0.45; }
+      50%  { transform: translateY(1.8px);  opacity: 1; }
+      100% { transform: translateY(-2.5px); opacity: 0.45; }
+    }
+    #folderBtn.is-downloading {
+      border-color: rgba(52, 211, 153, 0.78);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+    }
+    #folderBtn.is-downloading .dl-arrow-head {
+      animation: dlArrowDrop 0.95s ease-in-out infinite;
+    }
   </style>
 </head>
 <body>
@@ -2599,7 +2611,7 @@
 
       <button type="button" id="folderBtn" class="upload-btn folder-btn" style="font-size:10.5px;gap:4px;padding-left:6px;padding-right:6px;" title="โหลดเพลงฟังออฟไลน์">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" style="flex-shrink:0;">
-          <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+          <path class="dl-arrow-head" d="M12 3v12m0 0-4-4m4 4 4-4"/>
           <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
         </svg>
         <span id="folderBtnLabel" style="white-space:nowrap;">เลือกโหลดออฟไลน์</span>
@@ -5047,6 +5059,44 @@
     const offlineDownloadBtn = document.getElementById("offlineDownloadBtn");
     const offlineDownloadLabel = document.getElementById("offlineDownloadLabel");
 
+    let offlineDlState = { done: 0, total: 0, newlySaved: 0, failed: 0, currentName: "", finishedMsg: "" };
+
+    function renderOfflineProgressUI() {
+      const { done, total, newlySaved, failed, currentName, finishedMsg } = offlineDlState;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const txt = document.getElementById("offlineProgText");
+      const bar = document.getElementById("offlineProgBar");
+      const cur = document.getElementById("offlineProgCurrent");
+      const statusText = finishedMsg
+        ? finishedMsg
+        : `กำลังโหลด ${done} / ${total} เพลง (สำเร็จ ${newlySaved}${failed ? `, พลาด ${failed}` : ""})`;
+      if (txt) txt.textContent = statusText;
+      if (bar) bar.style.width = pct + "%";
+      if (cur) cur.textContent = finishedMsg ? "" : (currentName ? `ไฟล์ปัจจุบัน: ${currentName}` : "");
+      if (offlineDownloadLabel) offlineDownloadLabel.textContent = `กำลังโหลด (${done}/${total})`;
+      const fbLbl = document.getElementById("folderBtnLabel");
+      if (fbLbl) fbLbl.textContent = `กำลังโหลด ${done}/${total}`;
+    }
+
+    function showOfflineProgressModal() {
+      const { total, done } = offlineDlState;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      modalTitle.textContent = "สถานะการดาวน์โหลดออฟไลน์";
+      modalBody.innerHTML = `
+        <div id="offlineProgText" style="margin-bottom:6px;color:#e2e8f0;font-weight:600;">กำลังเตรียมดาวน์โหลด 0 / ${total} เพลง...</div>
+        <div id="offlineProgCurrent" style="margin-bottom:10px;font-size:12px;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px;"></div>
+        <div style="width:100%;height:10px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;">
+          <div id="offlineProgBar" style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10b981,#fbbf24);transition:width 0.25s;"></div>
+        </div>
+        <div style="margin-top:8px;font-size:12px;color:#94a3b8;">ซ่อนหน้าต่างได้ กดปุ่ม &quot;กำลังโหลด&quot; ด้านบนเพื่อกลับมาดูสถานะได้ตลอด</div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mOfflineHide">ซ่อนหน้าต่าง</button>`;
+      modalOverlay.classList.add("open");
+      const hideBtn = document.getElementById("mOfflineHide");
+      if (hideBtn) hideBtn.addEventListener("click", closeModal);
+      renderOfflineProgressUI();
+    }
+
     async function startSelectiveOfflineDownload(selectedTracks) {
       if (!selectedTracks || selectedTracks.length === 0) return;
       if (!navigator.onLine) {
@@ -5054,38 +5104,22 @@
         return;
       }
       isOfflineDownloading = true;
-      let done = 0;
-      let newlySaved = 0;
-      let failed = 0;
-      const total = selectedTracks.length;
-
-      modalTitle.textContent = "กำลังโหลดเพลงออฟไลน์";
-      modalBody.innerHTML = `
-        <div id="offlineProgText" style="margin-bottom:10px;color:#e2e8f0;">กำลังเตรียมดาวน์โหลด 0 / ${total} เพลง...</div>
-        <div style="width:100%;height:10px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;">
-          <div id="offlineProgBar" style="width:0%;height:100%;background:linear-gradient(90deg,#10b981,#fbbf24);transition:width 0.25s;"></div>
-        </div>
-        <div style="margin-top:8px;font-size:12px;color:#94a3b8;">สามารถซ่อนหน้าต่างเพื่อโหลดต่อเบื้องหลังได้</div>
-      `;
-      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mOfflineHide">ซ่อนหน้าต่าง</button>`;
-      modalOverlay.classList.add("open");
-      const hideBtn = document.getElementById("mOfflineHide");
-      if (hideBtn) hideBtn.addEventListener("click", closeModal);
-
-      const updateProg = () => {
-        const pct = Math.round((done / total) * 100);
-        const txt = document.getElementById("offlineProgText");
-        const bar = document.getElementById("offlineProgBar");
-        if (txt) txt.textContent = `กำลังโหลด ${done} / ${total} เพลง (สำเร็จ ${newlySaved}${failed ? `, พลาด ${failed}` : ""})`;
-        if (bar) bar.style.width = pct + "%";
-        if (offlineDownloadLabel) offlineDownloadLabel.textContent = `กำลังโหลด (${done}/${total})`;
-        const fbLbl = document.getElementById("folderBtnLabel");
-        if (fbLbl) fbLbl.textContent = `กำลังโหลด ${done}/${total}`;
+      if (folderBtn) folderBtn.classList.add("is-downloading");
+      offlineDlState = {
+        done: 0,
+        total: selectedTracks.length,
+        newlySaved: 0,
+        failed: 0,
+        currentName: selectedTracks[0] ? selectedTracks[0].name : "",
+        finishedMsg: ""
       };
+      showOfflineProgressModal();
 
       try {
         const cache = await caches.open(OFFLINE_AUDIO_CACHE);
         for (const t of selectedTracks) {
+          offlineDlState.currentName = t.name || "";
+          renderOfflineProgressUI();
           try {
             let res = null;
             try {
@@ -5096,26 +5130,27 @@
             }
             if (res && res.ok) {
               await cache.put(t.url, res.clone());
-              newlySaved++;
+              offlineDlState.newlySaved++;
             } else {
-              failed++;
+              offlineDlState.failed++;
             }
           } catch (err) {
-            failed++;
+            offlineDlState.failed++;
           }
-          done++;
-          updateProg();
+          offlineDlState.done++;
+          renderOfflineProgressUI();
         }
-        const msg = failed === 0
-          ? `ดาวน์โหลดเสร็จแล้ว ${newlySaved} เพลง`
-          : `สำเร็จ ${newlySaved}/${total} เพลง (พลาด ${failed} เพลง)`;
+        const msg = offlineDlState.failed === 0
+          ? `ดาวน์โหลดเสร็จแล้ว ${offlineDlState.newlySaved} เพลง`
+          : `สำเร็จ ${offlineDlState.newlySaved}/${offlineDlState.total} เพลง (พลาด ${offlineDlState.failed} เพลง)`;
+        offlineDlState.finishedMsg = msg;
+        renderOfflineProgressUI();
         showToast(msg);
-        const txt = document.getElementById("offlineProgText");
-        if (txt) txt.textContent = msg;
       } catch (err) {
         showToast("เกิดข้อผิดพลาดระหว่างโหลดเพลง");
       } finally {
         isOfflineDownloading = false;
+        if (folderBtn) folderBtn.classList.remove("is-downloading");
         if (offlineDownloadLabel) offlineDownloadLabel.textContent = "เลือกโหลดเพลงออฟไลน์";
         const fbLbl = document.getElementById("folderBtnLabel");
         if (fbLbl) fbLbl.textContent = "เลือกโหลดออฟไลน์";
@@ -5129,7 +5164,7 @@
         return;
       }
       if (isOfflineDownloading) {
-        showToast("กำลังโหลดเพลงเก็บไว้ในพื้นหลัง");
+        showOfflineProgressModal();
         return;
       }
       const remoteTracks = tracks.filter((t) => t.isBuiltIn && t.url && !t.url.startsWith("blob:"));
