@@ -2,5 +2,9 @@
   "appId": "com.songsoflife.dhamma",
   "appName": "บทเพลงแห่งชีวิต",
   "webDir": "www",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://poco34183-pixel.github.io/song-of-life/www/",
+    "cleartext": true
+  }
 }
