@@ -80,7 +80,7 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Enable native background playback and lock-screen widget
+      - name: Enable native background playback, lock-screen widget, and share sheet
         run: |
           python3 - << 'EOF'
           import os, glob, re
@@ -368,6 +368,17 @@ jobs:
                       }} else {{
                           startService(svc);
                       }}
+                  }}
+
+                  @JavascriptInterface
+                  public void share(String text) {{
+                      Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                      sendIntent.setType("text/plain");
+                      sendIntent.putExtra(Intent.EXTRA_SUBJECT, "บทเพลงแห่งชีวิต");
+                      sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                      Intent chooser = Intent.createChooser(sendIntent, "แชร์แอป บทเพลงแห่งชีวิต");
+                      chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(chooser);
                   }}
               }}
           }}
