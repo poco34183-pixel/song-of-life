@@ -3308,6 +3308,46 @@
       });
     });
 
+    const APP_DOWNLOAD_URL = "https://github.com/poco34183-pixel/song-of-life/releases/latest/download/app-release.apk";
+
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+    }
+
+    async function shareAppLink() {
+      const shareData = {
+        title: "บทเพลงแห่งชีวิต",
+        text: "แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่",
+        url: APP_DOWNLOAD_URL
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return;
+        }
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(APP_DOWNLOAD_URL);
+        } else {
+          copyTextFallback(APP_DOWNLOAD_URL);
+        }
+      } catch (e) {
+        copyTextFallback(APP_DOWNLOAD_URL);
+      }
+      showToast("คัดลอกลิงก์ดาวน์โหลดแล้ว นำไปแชร์ต่อได้เลย");
+    }
+
     drawerInfoBtn.addEventListener("click", () => {
       closeDrawer();
       modalTitle.textContent = "เกี่ยวกับ บทเพลงแห่งชีวิต";
@@ -3316,6 +3356,17 @@
         • มีบทเพลงแห่งชีวิตใน app สามารถฟังออฟไลน์ได้<br/>
         • รองรับการปัดขวาเพื่อเปิดเมนู, บุ๊กมาร์ก, รายการโปรด และเพิ่มไฟล์ MP3 ส่วนตัวได้<br/>
         <span style="color:#fbbf24;font-weight:600;">จัดทำโดย วัดป่าสักง่า ต.ศิลา อ.หล่มเก่า จ.เพชรบูรณ์</span><br/><br/>
+        <div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.28);margin-bottom:10px;">
+          <div style="font-size:12.5px;color:#e2e8f0;margin-bottom:8px;">แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่ หรือเพื่อแชร์ให้กับผู้คนที่สนใจ</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <span style="font-size:12.5px;color:#cbd5e1;">ลิ้งค์ดาวน์โหลด :</span>
+            <a id="mAboutDlBtn" href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:5px 12px;border-radius:8px;background:#fbbf24;color:#0f172a;font-weight:700;font-size:12px;text-decoration:none;">ดาวน์โหลด</a>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:12.5px;color:#cbd5e1;">แชร์ลิ้งค์ :</span>
+            <button type="button" id="mAboutShareBtn" style="padding:5px 14px;border-radius:8px;background:rgba(52,211,153,0.18);border:1px solid rgba(52,211,153,0.5);color:#34d399;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit;">แชร์</button>
+          </div>
+        </div>
         <span style="color:#34d399;font-weight:600;">Line :วัดป่าสักง่า</span><br/>
         กลุ่ม: line โอเพนแชท<br/>
         : ธรรมะ ,คติธรรม<br/><br/>
@@ -3325,6 +3376,8 @@
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mClose">ปิด</button>`;
       modalOverlay.classList.add("open");
       document.getElementById("mClose").addEventListener("click", closeModal);
+      const shareBtn = document.getElementById("mAboutShareBtn");
+      if (shareBtn) shareBtn.addEventListener("click", shareAppLink);
     });
 
     drawerExitBtn.addEventListener("click", () => {
