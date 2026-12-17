@@ -740,6 +740,31 @@
 
     .track-item.active .track-num {
       color: #fbbf24;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes miniCdSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .mini-cd-icon {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, #0b1120 0% 18%, #fbbf24 19% 27%, transparent 28%),
+        conic-gradient(from 0deg, #1e293b 0deg, #fbbf24 42deg, #38bdf8 95deg, #0f172a 155deg, #fbbf24 225deg, #334155 290deg, #1e293b 360deg);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.55), inset 0 0 2px rgba(255, 255, 255, 0.35);
+      animation: miniCdSpin 2.4s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .mini-cd-icon.paused {
+      animation-play-state: paused;
     }
 
     .track-name {
@@ -3585,6 +3610,7 @@
     }
 
     function updatePlayState(isPlaying) {
+      playlistEl.querySelectorAll(".mini-cd-icon").forEach((el) => el.classList.toggle("paused", !isPlaying));
       if (isPlaying) {
         discEl.classList.add("playing");
         if (typeof npDiscEmblem !== "undefined" && npDiscEmblem) npDiscEmblem.classList.add("playing");
@@ -3754,7 +3780,7 @@
         const isAct = idx === currentIndex;
         btn.classList.toggle("active", isAct);
         const numEl = btn.querySelector(".track-num");
-        if (numEl) numEl.textContent = isAct ? "▶" : String(idx + 1);
+        if (numEl) { if (isAct) { numEl.innerHTML = `<span class="mini-cd-icon${audio && !audio.paused ? "" : " paused"}"></span>`; } else { numEl.textContent = String(idx + 1); } }
         const row = btn.closest(".track-row");
         const favEl = row ? row.querySelector(".track-fav-btn") : null;
         if (favEl && tracks[idx]) {
@@ -3895,7 +3921,7 @@
         btn.className = "track-item" + (originalIndex === currentIndex ? " active" : "");
         btn.dataset.trackIdx = originalIndex;
         btn.innerHTML = `
-          <span class="track-num">${originalIndex === currentIndex ? "▶" : originalIndex + 1}</span>
+          <span class="track-num">${originalIndex === currentIndex ? `<span class="mini-cd-icon${audio && !audio.paused ? "" : " paused"}"></span>` : originalIndex + 1}</span>
           <span class="track-name"></span>
         `;
         btn.querySelector(".track-name").textContent = track.name;
@@ -5100,7 +5126,7 @@
         <div id="offlineProgText" style="margin-bottom:6px;color:#e2e8f0;font-weight:600;">กำลังเตรียมดาวน์โหลด 0 / ${total} เพลง...</div>
         <div id="offlineProgCurrent" style="margin-bottom:10px;font-size:12px;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px;"></div>
         <div style="display:flex;align-items:center;gap:10px;">
-          <div style="flex:1;height:12px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;border:1px solid rgba(251,191,36,0.25);">
+          <div style="flex:1;height:6px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;border:1px solid rgba(251,191,36,0.25);">
             <div id="offlineProgBar" class="gold-prog-bar" style="width:${clampedPct}%;height:100%;border-radius:999px;"></div>
           </div>
           <span id="offlineProgPct" style="min-width:44px;text-align:right;font-size:14px;font-weight:800;color:#fbbf24;font-variant-numeric:tabular-nums;">${clampedPct}%</span>
