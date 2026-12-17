@@ -2136,6 +2136,17 @@
     #folderBtn.is-downloading .dl-arrow-head {
       animation: dlArrowDrop 0.95s ease-in-out infinite;
     }
+    @keyframes goldBarShimmer {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .gold-prog-bar {
+      background: linear-gradient(90deg, #d97706 0%, #fbbf24 35%, #fef08a 55%, #fbbf24 75%, #d97706 100%);
+      background-size: 200% 100%;
+      animation: goldBarShimmer 1.8s linear infinite;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+      transition: width 0.18s ease-out;
+    }
   </style>
 </head>
 <body>
@@ -5059,42 +5070,83 @@
     const offlineDownloadBtn = document.getElementById("offlineDownloadBtn");
     const offlineDownloadLabel = document.getElementById("offlineDownloadLabel");
 
-    let offlineDlState = { done: 0, total: 0, newlySaved: 0, failed: 0, currentName: "", finishedMsg: "" };
+    let offlineDlState = { done: 0, total: 0, newlySaved: 0, failed: 0, currentName: "", finishedMsg: "", pct: 0 };
 
     function renderOfflineProgressUI() {
-      const { done, total, newlySaved, failed, currentName, finishedMsg } = offlineDlState;
-      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const { done, total, newlySaved, failed, currentName, finishedMsg, pct } = offlineDlState;
+      const clampedPct = Math.max(0, Math.min(100, Math.round(pct || 0)));
       const txt = document.getElementById("offlineProgText");
       const bar = document.getElementById("offlineProgBar");
+      const pctEl = document.getElementById("offlineProgPct");
       const cur = document.getElementById("offlineProgCurrent");
       const statusText = finishedMsg
         ? finishedMsg
         : `กำลังโหลด ${done} / ${total} เพลง (สำเร็จ ${newlySaved}${failed ? `, พลาด ${failed}` : ""})`;
       if (txt) txt.textContent = statusText;
-      if (bar) bar.style.width = pct + "%";
+      if (bar) bar.style.width = clampedPct + "%";
+      if (pctEl) pctEl.textContent = clampedPct + "%";
       if (cur) cur.textContent = finishedMsg ? "" : (currentName ? `ไฟล์ปัจจุบัน: ${currentName}` : "");
-      if (offlineDownloadLabel) offlineDownloadLabel.textContent = `กำลังโหลด (${done}/${total})`;
+      if (offlineDownloadLabel) offlineDownloadLabel.textContent = `กำลังโหลด ${clampedPct}%`;
       const fbLbl = document.getElementById("folderBtnLabel");
-      if (fbLbl) fbLbl.textContent = `กำลังโหลด ${done}/${total}`;
+      if (fbLbl) fbLbl.textContent = total > 1 ? `โหลด ${done}/${total} (${clampedPct}%)` : `กำลังโหลด ${clampedPct}%`;
     }
 
     function showOfflineProgressModal() {
-      const { total, done } = offlineDlState;
-      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const { total, pct } = offlineDlState;
+      const clampedPct = Math.max(0, Math.min(100, Math.round(pct || 0)));
       modalTitle.textContent = "สถานะการดาวน์โหลดออฟไลน์";
       modalBody.innerHTML = `
         <div id="offlineProgText" style="margin-bottom:6px;color:#e2e8f0;font-weight:600;">กำลังเตรียมดาวน์โหลด 0 / ${total} เพลง...</div>
         <div id="offlineProgCurrent" style="margin-bottom:10px;font-size:12px;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px;"></div>
-        <div style="width:100%;height:10px;background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;">
-          <div id="offlineProgBar" style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10b981,#fbbf24);transition:width 0.25s;"></div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="flex:1;height:12px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;border:1px solid rgba(251,191,36,0.25);">
+            <div id="offlineProgBar" class="gold-prog-bar" style="width:${clampedPct}%;height:100%;border-radius:999px;"></div>
+          </div>
+          <span id="offlineProgPct" style="min-width:44px;text-align:right;font-size:14px;font-weight:800;color:#fbbf24;font-variant-numeric:tabular-nums;">${clampedPct}%</span>
         </div>
-        <div style="margin-top:8px;font-size:12px;color:#94a3b8;">ซ่อนหน้าต่างได้ กดปุ่ม &quot;กำลังโหลด&quot; ด้านบนเพื่อกลับมาดูสถานะได้ตลอด</div>
+        <div style="margin-top:10px;font-size:12px;color:#94a3b8;">ซ่อนหน้าต่างได้ กดปุ่ม &quot;กำลังโหลด&quot; ด้านบนเพื่อกลับมาดูสถานะได้ตลอด</div>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mOfflineHide">ซ่อนหน้าต่าง</button>`;
       modalOverlay.classList.add("open");
       const hideBtn = document.getElementById("mOfflineHide");
       if (hideBtn) hideBtn.addEventListener("click", closeModal);
       renderOfflineProgressUI();
+    }
+
+    async function fetchWithProgress(url, onProgress) {
+      const res = await fetch(url, { mode: "cors" });
+      if (!res || !res.ok) return null;
+      const contentLenHeader = res.headers.get("Content-Length");
+      const totalBytes = contentLenHeader ? parseInt(contentLenHeader, 10) : 0;
+      if (!res.body || !res.body.getReader) {
+        const blob = await res.blob();
+        if (onProgress) onProgress(1);
+        return new Response(blob, { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+      }
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      let lastUpdate = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          received += value.byteLength;
+          const now = Date.now();
+          if (onProgress && (now - lastUpdate > 60)) {
+            lastUpdate = now;
+            if (totalBytes > 0) {
+              onProgress(Math.min(0.99, received / totalBytes));
+            } else {
+              onProgress(Math.min(0.95, 1 - Math.exp(-received / 2500000)));
+            }
+          }
+        }
+      }
+      if (onProgress) onProgress(1);
+      const blob = new Blob(chunks, { type: "audio/mpeg" });
+      return new Response(blob, { status: 200, headers: { "Content-Type": "audio/mpeg" } });
     }
 
     async function startSelectiveOfflineDownload(selectedTracks) {
@@ -5111,25 +5163,31 @@
         newlySaved: 0,
         failed: 0,
         currentName: selectedTracks[0] ? selectedTracks[0].name : "",
-        finishedMsg: ""
+        finishedMsg: "",
+        pct: 0
       };
       showOfflineProgressModal();
 
       try {
         const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-        for (const t of selectedTracks) {
+        for (let i = 0; i < selectedTracks.length; i++) {
+          const t = selectedTracks[i];
           offlineDlState.currentName = t.name || "";
           renderOfflineProgressUI();
+          const onFileProgress = (fileFrac) => {
+            offlineDlState.pct = ((i + fileFrac) / selectedTracks.length) * 100;
+            renderOfflineProgressUI();
+          };
           try {
-            let res = null;
+            let cachedRes = null;
             try {
-              res = await fetch(t.url, { mode: "cors" });
+              cachedRes = await fetchWithProgress(t.url, onFileProgress);
             } catch (e1) {}
-            if ((!res || !res.ok) && t.fallbackUrl && t.fallbackUrl !== t.url) {
-              res = await fetch(t.fallbackUrl, { mode: "cors" });
+            if (!cachedRes && t.fallbackUrl && t.fallbackUrl !== t.url) {
+              cachedRes = await fetchWithProgress(t.fallbackUrl, onFileProgress);
             }
-            if (res && res.ok) {
-              await cache.put(t.url, res.clone());
+            if (cachedRes) {
+              await cache.put(t.url, cachedRes);
               offlineDlState.newlySaved++;
             } else {
               offlineDlState.failed++;
@@ -5137,13 +5195,15 @@
           } catch (err) {
             offlineDlState.failed++;
           }
-          offlineDlState.done++;
+          offlineDlState.done = i + 1;
+          offlineDlState.pct = (offlineDlState.done / selectedTracks.length) * 100;
           renderOfflineProgressUI();
         }
         const msg = offlineDlState.failed === 0
           ? `ดาวน์โหลดเสร็จแล้ว ${offlineDlState.newlySaved} เพลง`
           : `สำเร็จ ${offlineDlState.newlySaved}/${offlineDlState.total} เพลง (พลาด ${offlineDlState.failed} เพลง)`;
         offlineDlState.finishedMsg = msg;
+        offlineDlState.pct = 100;
         renderOfflineProgressUI();
         showToast(msg);
       } catch (err) {
