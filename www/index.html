@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>บทเพลงแห่งชีวิต — ธรรมะและบทเพลงเพื่อชีวิต</title>
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="บทเพลงแห่งชีวิต" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
     * {
       box-sizing: border-box;
@@ -184,8 +191,8 @@
     }
 
     .mini-action-btn.active-fav {
-      color: #fb7185;
-      background: rgba(251, 113, 133, 0.15);
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.18);
     }
 
     .mini-action-btn.active-bm {
@@ -714,9 +721,10 @@
     }
 
     .track-fav-btn.is-fav {
-      color: #fb7185;
-      background: rgba(251, 113, 133, 0.14);
-      border-color: rgba(251, 113, 133, 0.3);
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.45);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.32);
     }
 
     .btn-delete {
@@ -2141,6 +2149,13 @@
           <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
         </svg>
         <span class="drawer-label">คิว</span>
+      </button>
+
+      <button type="button" class="drawer-item" id="installPwaBtn" style="color:#fbbf24;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;">
+          <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
+        </svg>
+        <span class="drawer-label">ติดตั้งแอปลงเครื่อง</span>
       </button>
 
       <div class="drawer-playlists-bar">
@@ -3582,6 +3597,11 @@
         btn.classList.toggle("active", isAct);
         const numEl = btn.querySelector(".track-num");
         if (numEl) numEl.textContent = isAct ? "▶" : String(idx + 1);
+        const row = btn.closest(".track-row");
+        const favEl = row ? row.querySelector(".track-fav-btn") : null;
+        if (favEl && tracks[idx]) {
+          favEl.classList.toggle("is-fav", favoriteIds.includes(tracks[idx].id));
+        }
       });
       if (typeof npqList !== "undefined" && npqList) {
         npqMiniTitle.textContent = currentIndex >= 0 && tracks[currentIndex] ? tracks[currentIndex].name : "ยังไม่ได้เลือกเพลง";
@@ -4775,6 +4795,57 @@
     }
 
     initApp();
+
+    // รองรับการติดตั้งเป็นแอป (PWA) และอัปเดตอัตโนมัติบน GitHub Pages
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      showToast("ติดตั้งแอปลงเครื่องเรียบร้อยแล้ว");
+    });
+
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const installPwaBtn = document.getElementById("installPwaBtn");
+    if (installPwaBtn) {
+      installPwaBtn.addEventListener("click", async () => {
+        closeDrawer();
+        const isStandalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+        if (isStandalone || window.navigator.standalone === true) {
+          showToast("ติดตั้งแอปลงเครื่องเรียบร้อยแล้ว");
+          return;
+        }
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              showToast("กำลังติดตั้งแอปลงหน้าจอหลัก...");
+            }
+            deferredInstallPrompt = null;
+            return;
+          } catch (err) {}
+        }
+        modalTitle.textContent = "วิธีติดตั้งแอปลงมือถือ";
+        modalBody.innerHTML = `
+          ติดตั้งครั้งเดียว อัปเดตหน้าแอปให้อัตโนมัติโดยไม่ต้องลบแอปเก่า:<br/><br/>
+          <span style="color:#fbbf24;font-weight:600;">• มือถือ Android (Chrome):</span><br/>
+          กดจุด 3 จุด <b>⋮</b> มุมขวาบน แล้วเลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b><br/><br/>
+          <span style="color:#34d399;font-weight:600;">• มือถือ iPhone (Safari):</span><br/>
+          กดปุ่ม <b>แชร์</b> ด้านล่าง แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b>
+        `;
+        modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mPwaClose">เข้าใจแล้ว</button>`;
+        modalOverlay.classList.add("open");
+        document.getElementById("mPwaClose").addEventListener("click", closeModal);
+      });
+    }
 
     // เอฟเฟคแสงวาบสีทองที่ปลายนิ้วสัมผัสทุกไอคอนและปุ่มในแอป
     let lastGoldBurstTime = 0;
