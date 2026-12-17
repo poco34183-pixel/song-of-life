@@ -5526,25 +5526,92 @@
         const listEl = document.getElementById("mDhammaList");
         const countEl = document.getElementById("mDhammaCount");
         if (!listEl) return;
-        if (countEl) countEl.textContent = albumTracks.length + " ไฟล์";
         if (albumTracks.length === 0) {
+          if (countEl) countEl.textContent = "0 ไฟล์";
           listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:20px 8px;font-size:13px;">ยังไม่มีไฟล์ .mp3 ในอัลบั้มนี้</div>`;
           return;
         }
-        listEl.innerHTML = "";
-        albumTracks.forEach((tr, idx) => {
-          const row = document.createElement("button");
-          row.type = "button";
-          row.style.cssText = "width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;text-align:left;cursor:pointer;font-family:inherit;";
-          row.innerHTML = `
-            <span style="min-width:22px;font-size:12px;font-weight:700;color:#fbbf24;text-align:center;">${idx + 1}</span>
-            <span style="flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            <span style="font-size:11px;color:#34d399;flex-shrink:0;">เล่น</span>
-          `;
-          row.querySelector("span:nth-child(2)").textContent = tr.name;
-          row.addEventListener("click", () => playDhammaAlbumTrack(album.name, albumTracks, idx));
-          listEl.appendChild(row);
-        });
+
+        const savedSet = new Set();
+        if ("caches" in window) {
+          for (const tr of albumTracks) {
+            try {
+              if (await caches.match(tr.url)) savedSet.add(tr.url);
+            } catch (e) {}
+          }
+        }
+
+        const renderRowsAndActions = () => {
+          const curListEl = document.getElementById("mDhammaList");
+          const curCountEl = document.getElementById("mDhammaCount");
+          if (!curListEl) return;
+          const uncached = albumTracks.filter((tr) => !savedSet.has(tr.url));
+          if (curCountEl) curCountEl.textContent = `${albumTracks.length} ไฟล์ (เก็บในเครื่อง ${savedSet.size})`;
+          curListEl.innerHTML = "";
+          albumTracks.forEach((tr, idx) => {
+            const isSaved = savedSet.has(tr.url);
+            const row = document.createElement("div");
+            row.style.cssText = "width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;";
+
+            const playBtn = document.createElement("button");
+            playBtn.type = "button";
+            playBtn.style.cssText = "flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:none;color:inherit;text-align:left;cursor:pointer;padding:2px 0;font-family:inherit;";
+            playBtn.innerHTML = `
+              <span style="min-width:20px;font-size:12px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;">${idx + 1}</span>
+              <span style="flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            `;
+            playBtn.querySelector("span:nth-child(2)").textContent = tr.name;
+            playBtn.addEventListener("click", () => playDhammaAlbumTrack(album.name, albumTracks, idx));
+            row.appendChild(playBtn);
+
+            if (isSaved) {
+              const savedBadge = document.createElement("span");
+              savedBadge.style.cssText = "font-size:11px;color:#34d399;font-weight:700;flex-shrink:0;";
+              savedBadge.textContent = "✓";
+              row.appendChild(savedBadge);
+
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.style.cssText = "background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.38);color:#fca5a5;border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;flex-shrink:0;";
+              delBtn.textContent = "ลบ";
+              delBtn.addEventListener("click", async () => {
+                try {
+                  const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+                  await cache.delete(tr.url);
+                  savedSet.delete(tr.url);
+                  showToast(`ลบแคช "${tr.name}" แล้ว`);
+                  renderRowsAndActions();
+                } catch (e) {}
+              });
+              row.appendChild(delBtn);
+            } else {
+              const dlBtn = document.createElement("button");
+              dlBtn.type = "button";
+              dlBtn.style.cssText = "background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.5);color:#34d399;border-radius:7px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap;";
+              dlBtn.textContent = "↓ โหลด";
+              dlBtn.addEventListener("click", () => startSelectiveOfflineDownload([tr]));
+              row.appendChild(dlBtn);
+            }
+            curListEl.appendChild(row);
+          });
+
+          if (uncached.length > 0) {
+            modalActions.innerHTML = `
+              <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
+              <button type="button" class="modal-btn" id="mDhammaDlAll" style="background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;">↓ โหลดทั้งอัลบั้ม (${uncached.length})</button>
+            `;
+            document.getElementById("mDhammaClose").addEventListener("click", closeModal);
+            document.getElementById("mDhammaDlAll").addEventListener("click", () => startSelectiveOfflineDownload(uncached));
+          } else {
+            modalActions.innerHTML = `
+              <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
+              <button type="button" class="modal-btn" disabled style="background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);color:#34d399;opacity:0.85;">✓ บันทึกครบแล้ว</button>
+            `;
+            document.getElementById("mDhammaClose").addEventListener("click", closeModal);
+          }
+        };
+
+        renderRowsAndActions();
       } catch (e) {
         const listEl = document.getElementById("mDhammaList");
         const countEl = document.getElementById("mDhammaCount");
