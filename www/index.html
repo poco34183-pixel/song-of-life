@@ -3227,23 +3227,6 @@
         });
       });
       document.getElementById("mClose").addEventListener("click", closeModal);
-      fetch("https://api.github.com/repos/poco34183-pixel/song-of-life/releases/latest", { cache: "no-store" })
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (!data) return;
-          let latest = "";
-          if (typeof data.name === "string" && data.name.trim()) {
-            latest = data.name.trim().replace(/^v/i, "");
-          } else if (typeof data.tag_name === "string" && data.tag_name.trim()) {
-            const m = data.tag_name.trim().match(/^v?(\d+)$/i);
-            latest = m ? ("1." + m[1]) : data.tag_name.trim().replace(/^v/i, "");
-          }
-          if (!latest) return;
-          try { localStorage.setItem("sol_latest_version_v1", latest); } catch (e) {}
-          const el = document.getElementById("mAboutVersionText");
-          if (el) el.textContent = "เวอร์ชั่น " + latest;
-        })
-        .catch(() => {});
     });
 
     const topTimerBtn = document.getElementById("topTimerBtn");
@@ -3480,8 +3463,7 @@
 
     drawerInfoBtn.addEventListener("click", () => {
       closeDrawer();
-      const cachedVer = (() => { try { return localStorage.getItem("sol_latest_version_v1") || ""; } catch (e) { return ""; } })();
-      const displayVersion = (cachedVer && parseFloat(cachedVer) >= parseFloat(APP_VERSION_NAME)) ? cachedVer : APP_VERSION_NAME;
+      const displayVersion = APP_VERSION_NAME;
       modalTitle.textContent = "เกี่ยวกับ บทเพลงแห่งชีวิต";
       modalBody.innerHTML = `
         แอปฟังธรรมะและบทเพลงแห่งชีวิต<br/>
@@ -5134,7 +5116,7 @@
     }
 
     const APP_VERSION_CODE = 184; // auto-updated by GitHub Actions
-    const APP_VERSION_NAME = "1.184"; // auto-updated by GitHub Actions
+    const APP_VERSION_NAME = "1.0.0"; // auto-updated by GitHub Actions
     initApp();
     setTimeout(syncRemoteSongs, 800);
 
