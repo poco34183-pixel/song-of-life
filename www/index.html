@@ -3804,7 +3804,9 @@
       if (index < 0 || index >= tracks.length) return;
       currentIndex = index;
       const track = tracks[currentIndex];
-      audio.src = track.isBuiltIn ? encodeURI(track.url) : track.url;
+      audio.src = (track.isBuiltIn && !/^https?:\/\//i.test(track.url) && !track.url.includes("%"))
+        ? encodeURI(track.url)
+        : track.url;
       audio.load();
       audio.playbackRate = playbackRate;
       songTitleEl.textContent = track.name;
@@ -4775,7 +4777,7 @@
 
     const REMOTE_SONGS_API = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/songs";
     const REMOTE_SONGS_BASE = "https://poco34183-pixel.github.io/song-of-life/www/songs/";
-    const REMOTE_SONGS_CACHE_KEY = "sol_remote_songs_v1";
+    const REMOTE_SONGS_CACHE_KEY = "sol_remote_songs_v2";
     const OFFLINE_AUDIO_CACHE = "song-of-life-songs-v1";
 
     function loadCachedRemoteSongs() {
@@ -4810,12 +4812,17 @@
           .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }));
         if (mp3s.length === 0) return;
 
-        const remoteList = mp3s.map((f) => ({
-          id: "remote_" + f.name,
-          name: f.name.replace(/\.mp3$/i, ""),
-          file: REMOTE_SONGS_BASE + encodeURIComponent(f.name),
-          url: REMOTE_SONGS_BASE + encodeURIComponent(f.name)
-        }));
+        const remoteList = mp3s.map((f) => {
+          const safeUrl = (f.download_url && typeof f.download_url === "string")
+            ? f.download_url
+            : (REMOTE_SONGS_BASE + encodeURIComponent(f.name));
+          return {
+            id: "remote_" + f.name,
+            name: f.name.replace(/\.mp3$/i, ""),
+            file: safeUrl,
+            url: safeUrl
+          };
+        });
 
         try {
           localStorage.setItem(REMOTE_SONGS_CACHE_KEY, JSON.stringify(remoteList));
