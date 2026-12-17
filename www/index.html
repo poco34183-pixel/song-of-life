@@ -2199,14 +2199,14 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;">
           <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
         </svg>
-        <span class="drawer-label">ดาวน์โหลด / แชร์แอป</span>
+        <span class="drawer-label">ดาวน์โหลดและแชร์</span>
       </button>
 
       <button type="button" class="drawer-item" id="offlineDownloadBtn" style="color:#34d399;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#34d399;">
           <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
         </svg>
-        <span class="drawer-label" id="offlineDownloadLabel">เลือกโหลดเพลงออฟไลน์</span>
+        <span class="drawer-label" id="offlineDownloadLabel" style="font-size:13.5px;white-space:nowrap;">เลือกโหลดออฟไลน์</span>
       </button>
 
       <div class="drawer-playlists-bar">
@@ -5235,25 +5235,9 @@
 
     const installPwaBtn = document.getElementById("installPwaBtn");
     if (installPwaBtn) {
-      installPwaBtn.addEventListener("click", async () => {
+      installPwaBtn.addEventListener("click", () => {
         closeDrawer();
-        const isStandalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
-        if (isStandalone || window.navigator.standalone === true) {
-          showToast("ติดตั้งแอปลงเครื่องเรียบร้อยแล้ว");
-          return;
-        }
-        if (deferredInstallPrompt) {
-          try {
-            deferredInstallPrompt.prompt();
-            const choice = await deferredInstallPrompt.userChoice;
-            if (choice && choice.outcome === "accepted") {
-              showToast("กำลังติดตั้งแอปลงหน้าจอหลัก...");
-            }
-            deferredInstallPrompt = null;
-            return;
-          } catch (err) {}
-        }
-        modalTitle.textContent = "ดาวน์โหลด / แชร์แอป";
+        modalTitle.textContent = "ดาวน์โหลดและแชร์";
         modalBody.innerHTML = `
           <div style="font-size:13.5px;color:#e2e8f0;line-height:1.55;margin-bottom:14px;">
             แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่ หรือเพื่อแชร์ให้กับผู้คนที่สนใจ
