@@ -72,8 +72,10 @@ jobs:
             }
           '
 
-      - name: Install Capacitor and add Android
+      - name: Install Capacitor and add Android (exclude heavy MP3s from APK)
         run: |
+          rm -rf www/songs www/dhamma
+          find www -type f -iname "*.mp3" -delete
           npm install
           if [ ! -d "android" ]; then
             npx cap add android
