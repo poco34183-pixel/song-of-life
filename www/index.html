@@ -3323,12 +3323,13 @@
     }
 
     async function shareAppLink() {
+      const shareText = "แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่\n" + APP_DOWNLOAD_URL;
       const shareData = {
         title: "บทเพลงแห่งชีวิต",
         text: "แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่",
         url: APP_DOWNLOAD_URL
       };
-      if (navigator.share) {
+      if (typeof navigator.share === "function") {
         try {
           await navigator.share(shareData);
           return;
@@ -3336,16 +3337,27 @@
           if (e && e.name === "AbortError") return;
         }
       }
+      let copied = false;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(APP_DOWNLOAD_URL);
-        } else {
-          copyTextFallback(APP_DOWNLOAD_URL);
+          await navigator.clipboard.writeText(shareText);
+          copied = true;
         }
-      } catch (e) {
-        copyTextFallback(APP_DOWNLOAD_URL);
+      } catch (e) {}
+      if (!copied) {
+        try {
+          copyTextFallback(shareText);
+          copied = true;
+        } catch (e) {}
       }
-      showToast("คัดลอกลิงก์ดาวน์โหลดแล้ว นำไปแชร์ต่อได้เลย");
+      showToast("คัดลอกลิงก์แล้ว นำไปวางส่งใน LINE ได้เลย");
+      const statusBox = document.getElementById("mShareFeedback");
+      if (statusBox) {
+        statusBox.style.display = "block";
+      }
+      const lineShareUrl = "https://social-plugins.line.me/lineit/share?url=" + encodeURIComponent(APP_DOWNLOAD_URL);
+      const lineBtn = document.getElementById("mShareLineLink");
+      if (lineBtn) lineBtn.href = lineShareUrl;
     }
 
     drawerInfoBtn.addEventListener("click", () => {
@@ -5250,6 +5262,11 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <span style="font-size:13px;color:#cbd5e1;">แชร์ลิ้งค์ :</span>
               <button type="button" id="mPwaShareBtn" style="padding:7px 22px;border-radius:8px;background:rgba(52,211,153,0.18);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">แชร์</button>
+            </div>
+            <div id="mShareFeedback" style="display:none;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+              <div style="font-size:12px;color:#34d399;margin-bottom:6px;font-weight:600;">✓ คัดลอกลิงก์เรียบร้อยแล้ว</div>
+              <input type="text" readonly value="${APP_DOWNLOAD_URL}" onclick="this.select();" style="width:100%;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:rgba(0,0,0,0.35);color:#e2e8f0;font-size:11px;margin-bottom:8px;" />
+              <a id="mShareLineLink" href="https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(APP_DOWNLOAD_URL)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:8px;background:#06c755;color:#ffffff;font-weight:700;font-size:12.5px;text-decoration:none;">แชร์เข้า LINE ทันที</a>
             </div>
           </div>
         `;
