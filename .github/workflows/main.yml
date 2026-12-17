@@ -443,14 +443,64 @@ jobs:
           print("Custom Android icons and adaptive XML applied successfully.")
           EOF
 
-      - name: Build Debug APK
+      - name: Configure release signing and auto versionCode
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: ยังไม่ได้ตั้งค่า Secret KEYSTORE_BASE64 กรุณารัน create-keystore.yml และนำค่ามาใส่ก่อนครับ"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > android/app/release.keystore
+          python3 - << 'EOF'
+          import os, re
+
+          gradle_path = "android/app/build.gradle"
+          with open(gradle_path, "r", encoding="utf-8") as f:
+            g = f.read()
+
+          run_num = os.environ.get("RUN_NUMBER", "1")
+          g = re.sub(r"versionCode\s+\d+", f"versionCode {run_num}", g, count=1)
+          g = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.{run_num}"', g, count=1)
+
+          signing_block = """
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          """
+          if "signingConfigs" not in g:
+            g = g.replace("buildTypes {", signing_block + "\n    buildTypes {", 1)
+
+          g = re.sub(
+            r"(buildTypes\s*\{\s*release\s*\{)",
+            r"\1\n            signingConfig signingConfigs.release",
+            g,
+            count=1,
+          )
+
+          with open(gradle_path, "w", encoding="utf-8") as f:
+            f.write(g)
+          print(f"Release signing configured with versionCode={run_num}")
+          EOF
+
+      - name: Build Signed Release APK
         working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: songs-of-life-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
