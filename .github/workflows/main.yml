@@ -344,6 +344,7 @@ jobs:
           import android.os.Build;
           import android.os.IBinder;
           import android.os.PowerManager;
+              import android.os.SystemClock;
 
           public class MediaPlaybackService extends Service {{
               public static final String CHANNEL_ID = "songs_of_life_playback";
@@ -360,6 +361,8 @@ jobs:
               private boolean isPlaying = false;
               private long currentPositionMs = 0L;
               private long currentDurationMs = 0L;
+              private Bitmap cachedArt = null;
+              private String lastMetaKey = "";
 
               @Override
               public void onCreate() {{
@@ -442,16 +445,22 @@ jobs:
               }}
 
               private void updateMediaSession() {{
-                  MediaMetadata.Builder meta = new MediaMetadata.Builder()
-                      .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
-                      .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
-                      .putString(MediaMetadata.METADATA_KEY_ALBUM, "บทเพลงแห่งชีวิต");
-                  if (currentDurationMs > 0L) {{
-                      meta.putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
+                  String metaKey = currentTitle + "|" + currentArtist + "|" + currentDurationMs;
+                  if (!metaKey.equals(lastMetaKey)) {{
+                      lastMetaKey = metaKey;
+                      MediaMetadata.Builder meta = new MediaMetadata.Builder()
+                          .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
+                          .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
+                          .putString(MediaMetadata.METADATA_KEY_ALBUM, "บทเพลงแห่งชีวิต");
+                      if (currentDurationMs > 0L) {{
+                          meta.putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
+                      }}
+                      if (cachedArt == null) {{
+                          cachedArt = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
+                      }}
+                      if (cachedArt != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cachedArt);
+                      mediaSession.setMetadata(meta.build());
                   }}
-                  Bitmap art = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
-                  if (art != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
-                  mediaSession.setMetadata(meta.build());
 
                   long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                       | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
@@ -462,7 +471,7 @@ jobs:
                   if (currentDurationMs > 0L && pos > currentDurationMs) pos = currentDurationMs;
                   mediaSession.setPlaybackState(new PlaybackState.Builder()
                       .setActions(actions)
-                      .setState(state, pos, speed)
+                      .setState(state, pos, speed, SystemClock.elapsedRealtime())
                       .build());
               }}
 
