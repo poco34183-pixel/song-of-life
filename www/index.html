@@ -3613,6 +3613,11 @@
       }
     };
 
+    if (audio) {
+      audio.addEventListener("pause", () => updatePlayState(false));
+      audio.addEventListener("play", () => updatePlayState(true));
+    }
+
     if ("mediaSession" in navigator) {
       try {
         navigator.mediaSession.setActionHandler("play", () => {
@@ -4040,7 +4045,6 @@
       audio.src = targetSrc;
       audio.load();
       audio.playbackRate = playbackRate;
-      updateMediaSession(track, true);
       audio.play().then(() => {
         if (startTime > 0 && isFinite(startTime)) {
           audio.currentTime = startTime;
