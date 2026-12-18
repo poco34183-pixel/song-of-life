@@ -3596,8 +3596,14 @@
 
     window.__nativeMediaAction = function(action) {
       if (action === "play") {
-        if (currentIndex < 0 && tracks.length > 0) loadAndPlay(0);
-        else if (audio.src) audio.play().then(() => updatePlayState(true)).catch(() => {});
+        if (currentIndex < 0 && tracks.length > 0) {
+          let resumeIdx = 0;
+          try {
+            const savedIdx = parseInt(localStorage.getItem("sol_last_track_idx_v1") || "0", 10);
+            if (!isNaN(savedIdx) && savedIdx >= 0 && savedIdx < tracks.length) resumeIdx = savedIdx;
+          } catch (e) {}
+          loadAndPlay(resumeIdx);
+        } else if (audio.src) audio.play().then(() => updatePlayState(true)).catch(() => {});
       } else if (action === "pause") {
         audio.pause();
         updatePlayState(false);
@@ -4042,6 +4048,7 @@
         } catch (e) {}
       }
 
+      try { localStorage.setItem("sol_last_track_idx_v1", String(index)); } catch (e) {}
       audio.src = targetSrc;
       audio.load();
       audio.playbackRate = playbackRate;
@@ -5122,6 +5129,14 @@
     const APP_VERSION_CODE = 184; // auto-updated by GitHub Actions
     const APP_VERSION_NAME = "1.0.0"; // auto-updated by GitHub Actions
     initApp();
+    setTimeout(() => {
+      try {
+        if (window.AndroidMedia && typeof window.AndroidMedia.consumePendingAction === "function") {
+          const pending = window.AndroidMedia.consumePendingAction();
+          if (pending) window.__nativeMediaAction(pending);
+        }
+      } catch (e) {}
+    }, 650);
     setTimeout(syncRemoteSongs, 800);
 
     let isOfflineDownloading = false;
