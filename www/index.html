@@ -4536,14 +4536,38 @@
         return;
       }
 
+      const normName = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+      const existingNames = new Set();
+      tracks.forEach((t) => { if (t && t.name) existingNames.add(normName(t.name)); });
+      if (typeof mainSongsSnapshot !== "undefined" && Array.isArray(mainSongsSnapshot)) {
+        mainSongsSnapshot.forEach((t) => { if (t && t.name) existingNames.add(normName(t.name)); });
+      }
+
+      const uniqueFiles = [];
+      let skippedCount = 0;
+      for (const file of files) {
+        const cleanName = file.name.replace(/\.[^/.]+$/, "");
+        const key = normName(cleanName);
+        if (existingNames.has(key)) {
+          skippedCount++;
+        } else {
+          existingNames.add(key);
+          uniqueFiles.push({ file, cleanName });
+        }
+      }
+
+      if (uniqueFiles.length === 0) {
+        showToast(`ข้ามทั้งหมด ${skippedCount} เพลง (มีไฟล์ชื่อซ้ำอยู่ในแอปแล้ว)`, true);
+        return;
+      }
+
       const firstNewIndex = tracks.length;
       let persistedCount = 0;
 
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const cleanName = file.name.replace(/\.[^/.]+$/, "");
+      for (let i = 0; i < uniqueFiles.length; i++) {
+        const { file, cleanName } = uniqueFiles[i];
         const objectUrl = URL.createObjectURL(file);
-        showToast(`กำลังนำเข้าเพลง ${i + 1} / ${files.length}...`, false, true);
+        showToast(`กำลังนำเข้าเพลง ${i + 1} / ${uniqueFiles.length}...`, false, true);
         try {
           const result = await saveTrackToDB(cleanName, file);
           tracks.push({ id: result.id, name: cleanName, url: objectUrl, isBuiltIn: false });
@@ -4554,9 +4578,10 @@
       }
 
       renderPlaylist();
-      showToast(persistedCount === files.length
-        ? `บันทึก ${files.length} เพลงลงในแอปเรียบร้อย`
-        : `เพิ่ม ${files.length} เพลงเข้าเพลย์ลิสต์แล้ว`, persistedCount !== files.length);
+      const skipNote = skippedCount > 0 ? ` (ข้ามไฟล์ซ้ำ ${skippedCount} เพลง)` : "";
+      showToast(persistedCount === uniqueFiles.length
+        ? `บันทึก ${uniqueFiles.length} เพลงลงในแอปเรียบร้อย${skipNote}`
+        : `เพิ่ม ${uniqueFiles.length} เพลงเข้าเพลย์ลิสต์แล้ว${skipNote}`, persistedCount !== uniqueFiles.length);
 
       if (currentIndex === -1 && tracks.length > firstNewIndex) {
         loadAndPlay(firstNewIndex);
