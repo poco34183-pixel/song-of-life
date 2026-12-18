@@ -5093,10 +5093,131 @@
         storageStatusEl.textContent = "ซิงก์เพลงล่าสุดแล้ว";
         updateDrawerUI();
         renderPlaylist();
+        setTimeout(() => { autoCacheAllContent(); }, 900);
       } catch (e) {
         // ออฟไลน์หรือยังดึงไม่ได้ — ใช้รายชื่อเดิมต่อ
       }
     }
+
+    let isAutoCaching = false;
+    async function autoCacheAllContent() {
+      if (isAutoCaching || isOfflineDownloading) return;
+      if (!navigator.onLine || !("caches" in window)) return;
+      isAutoCaching = true;
+      try {
+        const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+        const queue = [];
+        const seen = new Set();
+
+        const pushUnique = (item) => {
+          if (!item || !item.url || item.url.startsWith("blob:") || seen.has(item.url)) return;
+          seen.add(item.url);
+          queue.push(item);
+        };
+
+        // 1. คิวบทเพลงหลักทั้งหมดในคลัง
+        const baseSongs = mainSongsSnapshot ? mainSongsSnapshot : tracks;
+        baseSongs.filter((t) => t.isBuiltIn && t.url && !t.url.startsWith("blob:")).forEach(pushUnique);
+
+        // 2. คิวอัลบั้มธรรมะทั้งหมดจาก GitHub (www/dhamma/)
+        try {
+          const dRes = await fetch(DHAMMA_API_URL, { cache: "no-store" });
+          if (dRes.ok) {
+            const dItems = await dRes.json();
+            if (Array.isArray(dItems)) {
+              // ไฟล์ .mp3 ที่วางตรงใน www/dhamma/
+              dItems
+                .filter((x) => x && x.type === "file" && /\.mp3$/i.test(x.name || ""))
+                .forEach((f) => pushUnique({
+                  name: f.name.replace(/\.mp3$/i, ""),
+                  url: DHAMMA_PAGES_BASE + encodeURIComponent(f.name),
+                  fallbackUrl: f.download_url || ""
+                }));
+              // โฟลเดอร์ย่อย (อัลบั้ม) ใน www/dhamma/
+              const dirs = dItems.filter((x) => x && x.type === "dir");
+              for (const dir of dirs) {
+                if (!navigator.onLine) break;
+                try {
+                  const aRes = await fetch(DHAMMA_API_URL + "/" + encodeURIComponent(dir.name), { cache: "no-store" });
+                  if (!aRes.ok) continue;
+                  const aItems = await aRes.json();
+                  if (!Array.isArray(aItems)) continue;
+                  aItems
+                    .filter((f) => f && f.type === "file" && /\.mp3$/i.test(f.name || ""))
+                    .forEach((f) => pushUnique({
+                      name: f.name.replace(/\.mp3$/i, ""),
+                      url: DHAMMA_PAGES_BASE + encodeURIComponent(dir.name) + "/" + encodeURIComponent(f.name),
+                      fallbackUrl: f.download_url || ""
+                    }));
+                } catch (e) {}
+              }
+            }
+          }
+        } catch (e) {}
+
+        // 3. กรองเฉพาะไฟล์ที่ยังไม่ได้เก็บไว้ในเครื่อง
+        const missing = [];
+        for (const item of queue) {
+          try {
+            const hit = await cache.match(item.url);
+            if (!hit) missing.push(item);
+          } catch (e) {
+            missing.push(item);
+          }
+        }
+
+        if (missing.length === 0) {
+          if (queue.length > 0 && storageStatusEl && !activeDhammaAlbumName) {
+            storageStatusEl.textContent = "พร้อมฟังออฟไลน์";
+          }
+          return;
+        }
+
+        // 4. ดาวน์โหลดทีละไฟล์เงียบๆ เบื้องหลัง (ไม่รบกวนหน้าจอและไม่กระตุก)
+        let savedCount = 0;
+        for (const item of missing) {
+          if (!navigator.onLine || isOfflineDownloading) break;
+          if (storageStatusEl && !activeDhammaAlbumName) {
+            storageStatusEl.textContent = `กำลังเก็บ ${queue.length - missing.length + savedCount}/${queue.length}`;
+          }
+          try {
+            let res = null;
+            try {
+              const r1 = await fetch(item.url, { mode: "cors" });
+              if (r1 && r1.ok) res = r1;
+            } catch (e1) {}
+            if (!res && item.fallbackUrl && item.fallbackUrl !== item.url) {
+              try {
+                const r2 = await fetch(item.fallbackUrl, { mode: "cors" });
+                if (r2 && r2.ok) res = r2;
+              } catch (e2) {}
+            }
+            if (res && res.ok) {
+              const blob = await res.blob();
+              if (blob && blob.size > 1000) {
+                await cache.put(item.url, new Response(blob, {
+                  status: 200,
+                  headers: { "Content-Type": "audio/mpeg" }
+                }));
+                savedCount++;
+              }
+            }
+          } catch (e) {}
+        }
+
+        if (storageStatusEl && !activeDhammaAlbumName && savedCount > 0) {
+          const allDone = savedCount === missing.length;
+          storageStatusEl.textContent = allDone ? "พร้อมฟังออฟไลน์" : "กำลังเก็บออฟไลน์";
+        }
+      } catch (e) {
+      } finally {
+        isAutoCaching = false;
+      }
+    }
+
+    window.addEventListener("online", () => {
+      setTimeout(() => { syncRemoteSongs(); autoCacheAllContent(); }, 1200);
+    });
 
     async function initApp() {
       loadPrefs();
