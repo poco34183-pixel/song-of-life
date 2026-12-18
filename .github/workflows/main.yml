@@ -170,6 +170,27 @@ jobs:
               '    android:widgetCategory="home_screen" />\n'
             )
 
+          with open(os.path.join(res_dir, "drawable", "widget_progress_gold.xml"), "w", encoding="utf-8") as f:
+            f.write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <item android:id="@android:id/background">\n'
+              '        <shape android:shape="rectangle">\n'
+              '            <corners android:radius="99dp" />\n'
+              '            <solid android:color="#33FFFFFF" />\n'
+              '        </shape>\n'
+              '    </item>\n'
+              '    <item android:id="@android:id/progress">\n'
+              '        <clip>\n'
+              '            <shape android:shape="rectangle">\n'
+              '                <corners android:radius="99dp" />\n'
+              '                <gradient android:startColor="#D97706" android:centerColor="#FBBF24" android:endColor="#FEF08A" android:angle="0" />\n'
+              '            </shape>\n'
+              '        </clip>\n'
+              '    </item>\n'
+              '</layer-list>\n'
+            )
+
           with open(os.path.join(res_dir, "layout", "widget_music_player.xml"), "w", encoding="utf-8") as f:
             f.write(
               '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -177,10 +198,16 @@ jobs:
               '    android:id="@+id/widget_root"\n'
               '    android:layout_width="match_parent"\n'
               '    android:layout_height="match_parent"\n'
-              '    android:orientation="horizontal"\n'
+              '    android:orientation="vertical"\n'
               '    android:gravity="center_vertical"\n'
-              '    android:padding="10dp"\n'
+              '    android:padding="12dp"\n'
               '    android:background="@drawable/widget_gold_bg">\n'
+              '\n'
+              '    <LinearLayout\n'
+              '        android:layout_width="match_parent"\n'
+              '        android:layout_height="wrap_content"\n'
+              '        android:orientation="horizontal"\n'
+              '        android:gravity="center_vertical">\n'
               '\n'
               '    <ImageView\n'
               '        android:id="@+id/widget_icon"\n'
@@ -246,6 +273,39 @@ jobs:
               '        android:src="@android:drawable/ic_media_next"\n'
               '        android:tint="#FDE68A"\n'
               '        android:contentDescription="ถัดไป" />\n'
+              '    </LinearLayout>\n'
+              '\n'
+              '    <ProgressBar\n'
+              '        android:id="@+id/widget_progress"\n'
+              '        style="?android:attr/progressBarStyleHorizontal"\n'
+              '        android:layout_width="match_parent"\n'
+              '        android:layout_height="5dp"\n'
+              '        android:layout_marginTop="10dp"\n'
+              '        android:max="1000"\n'
+              '        android:progress="0"\n'
+              '        android:progressDrawable="@drawable/widget_progress_gold" />\n'
+              '\n'
+              '    <LinearLayout\n'
+              '        android:layout_width="match_parent"\n'
+              '        android:layout_height="wrap_content"\n'
+              '        android:orientation="horizontal"\n'
+              '        android:layout_marginTop="3dp">\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_time_cur"\n'
+              '            android:layout_width="0dp"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:layout_weight="1"\n'
+              '            android:text="0:00"\n'
+              '            android:textColor="#FDE68A"\n'
+              '            android:textSize="10.5sp" />\n'
+              '        <TextView\n'
+              '            android:id="@+id/widget_time_dur"\n'
+              '            android:layout_width="wrap_content"\n'
+              '            android:layout_height="wrap_content"\n'
+              '            android:text="0:00"\n'
+              '            android:textColor="#94A3B8"\n'
+              '            android:textSize="10.5sp" />\n'
+              '    </LinearLayout>\n'
               '</LinearLayout>\n'
             )
 
@@ -279,22 +339,40 @@ jobs:
                   String title = sp.getString("title", "บทเพลงแห่งชีวิต");
                   String artist = sp.getString("artist", "วัดป่าสักง่า");
                   boolean playing = sp.getBoolean("playing", false);
+                  long posMs = sp.getLong("posMs", 0L);
+                  long durMs = sp.getLong("durMs", 0L);
                   for (int id : appWidgetIds) {{
-                      updateSingle(context, mgr, id, title, artist, playing);
+                      updateSingle(context, mgr, id, title, artist, playing, posMs, durMs);
                   }}
+              }}
+
+              private static String fmtMs(long ms) {{
+                  long totalSec = Math.max(0L, ms / 1000L);
+                  long m = totalSec / 60L;
+                  long s = totalSec % 60L;
+                  return m + ":" + (s < 10 ? "0" : "") + s;
               }}
 
               public static void updateAll(Context context, String title, String artist, boolean playing) {{
                   SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  updateAll(context, title, artist, playing, sp.getLong("posMs", 0L), sp.getLong("durMs", 0L));
+              }}
+
+              public static void updateAll(Context context, String title, String artist, boolean playing, long posMs, long durMs) {{
+                  SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                  long safePos = Math.max(0L, posMs);
+                  long safeDur = Math.max(0L, durMs);
                   sp.edit()
                       .putString("title", title)
                       .putString("artist", artist)
                       .putBoolean("playing", playing)
+                      .putLong("posMs", safePos)
+                      .putLong("durMs", safeDur)
                       .apply();
                   AppWidgetManager mgr = AppWidgetManager.getInstance(context);
                   int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MusicWidgetProvider.class));
                   for (int id : ids) {{
-                      updateSingle(context, mgr, id, title, artist, playing);
+                      updateSingle(context, mgr, id, title, artist, playing, safePos, safeDur);
                   }}
               }}
 
@@ -308,7 +386,7 @@ jobs:
               }}
 
               private static void updateSingle(Context ctx, AppWidgetManager mgr, int widgetId,
-                      String title, String artist, boolean playing) {{
+                      String title, String artist, boolean playing, long posMs, long durMs) {{
                   RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_music_player);
                   rv.setTextViewText(R.id.widget_title, title);
                   rv.setTextViewText(R.id.widget_artist, artist);
@@ -326,6 +404,10 @@ jobs:
                   rv.setOnClickPendingIntent(R.id.widget_toggle, servicePi(ctx, 202, MediaPlaybackService.ACTION_TOGGLE));
                   rv.setOnClickPendingIntent(R.id.widget_next, servicePi(ctx, 203, MediaPlaybackService.ACTION_NEXT));
 
+                  int pct = (durMs > 0L) ? (int) Math.min(1000L, Math.max(0L, (posMs * 1000L) / durMs)) : 0;
+                  rv.setProgressBar(R.id.widget_progress, 1000, pct, false);
+                  rv.setTextViewText(R.id.widget_time_cur, fmtMs(posMs));
+                  rv.setTextViewText(R.id.widget_time_dur, fmtMs(durMs));
                   mgr.updateAppWidget(widgetId, rv);
               }}
           }}
@@ -435,7 +517,7 @@ jobs:
 
               private void syncNow() {{
                   updateMediaSession();
-                  MusicWidgetProvider.updateAll(this, currentTitle, currentArtist, isPlaying);
+                  MusicWidgetProvider.updateAll(this, currentTitle, currentArtist, isPlaying, currentPositionMs, currentDurationMs);
                   Notification notif = buildNotification();
                   if (Build.VERSION.SDK_INT >= 29) {{
                       startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
