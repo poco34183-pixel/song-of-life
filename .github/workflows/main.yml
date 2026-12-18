@@ -65,7 +65,7 @@ jobs:
               );
               html = html.replace(
                 /const APP_VERSION_NAME = "[^"]*";/,
-                'const APP_VERSION_NAME = "1.0.0";'
+                `const APP_VERSION_NAME = "1.0.0";`
               );
               fs.writeFileSync("www/index.html", html, "utf8");
               console.log("Stamped APP_VERSION_CODE=" + runNum + ", APP_VERSION_NAME=1.0.0");
