@@ -2247,6 +2247,29 @@
     .new-gold-dot.show {
       display: block;
     }
+    .new-green-dot {
+      display: none;
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 1.5px solid #052e16;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.95);
+      flex-shrink: 0;
+      pointer-events: none;
+      animation: greenDotPulse 1.8s ease-in-out infinite;
+    }
+    .new-green-dot.show {
+      display: block;
+    }
+    @keyframes greenDotPulse {
+      0%, 100% { transform: translateY(-50%) scale(1); box-shadow: 0 0 6px rgba(34, 197, 94, 0.85); }
+      50% { transform: translateY(-50%) scale(1.2); box-shadow: 0 0 12px rgba(74, 222, 128, 1); }
+    }
     .daily-quote-bar {
       display: flex;
       align-items: center;
@@ -2789,12 +2812,13 @@
     <input type="file" id="folderInput" class="hidden-input" webkitdirectory directory multiple />
 
     <div class="search-row">
-      <button type="button" id="dhammaArticlesBtn" class="mp3-mini-btn" style="flex:1;min-width:0;gap:7px;font-size:13.5px;border-style:solid;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;" title="บทความธรรมะ">
+      <button type="button" id="dhammaArticlesBtn" class="mp3-mini-btn" style="position:relative;flex:1;min-width:0;gap:7px;font-size:13.5px;border-style:solid;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;" title="บทความธรรมะ">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#fbbf24;flex-shrink:0;">
           <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
         </svg>
         <span style="white-space:nowrap;">บทความธรรมะ</span>
+        <span id="articlesNewDot" class="new-green-dot" aria-hidden="true" title="มีบทความใหม่"></span>
       </button>
       <input type="hidden" id="searchInput" value="" />
       <button type="button" id="clearSearchBtn" style="display:none;" aria-hidden="true"></button>
@@ -6567,6 +6591,66 @@
       }
     }
 
+    const SEEN_ARTICLES_KEY = "sol_seen_articles_v1";
+
+    function isArticleCached(name) {
+      if (!name) return false;
+      try { return Boolean(localStorage.getItem(ARTICLE_TEXT_PREFIX + name)); } catch (e) { return false; }
+    }
+
+    function clearArticlesNewDot(knownNames) {
+      const dot = document.getElementById("articlesNewDot");
+      if (dot) dot.classList.remove("show");
+      const names = Array.isArray(knownNames) ? knownNames : (window.__latestArticleNames || []);
+      if (names.length > 0) {
+        try { localStorage.setItem(SEEN_ARTICLES_KEY, JSON.stringify(names)); } catch (e) {}
+      }
+    }
+
+    async function fetchAndCacheArticleText(art) {
+      const cacheKey = ARTICLE_TEXT_PREFIX + art.name;
+      let res = null;
+      try {
+        const r1 = await fetch(art.url, { cache: "no-store" });
+        if (r1 && r1.ok) res = r1;
+      } catch (e1) {}
+      if (!res && art.fallbackUrl) {
+        const r2 = await fetch(art.fallbackUrl, { cache: "no-store" });
+        if (r2 && r2.ok) res = r2;
+      }
+      if (!res || !res.ok) throw new Error("art_dl_failed");
+      const content = await res.text();
+      try { localStorage.setItem(cacheKey, content); } catch (e) {}
+      return content;
+    }
+
+    async function checkNewDhammaArticles() {
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch(ARTICLES_API_URL, { cache: "no-store" });
+        if (!res.ok) return;
+        const items = await res.json();
+        if (!Array.isArray(items)) return;
+        const names = items
+          .filter((f) => f && f.type === "file" && /\.(txt|md)$/i.test(f.name || ""))
+          .map((f) => f.name);
+        window.__latestArticleNames = names;
+        if (names.length === 0) return;
+        let seen = [];
+        try {
+          const raw = localStorage.getItem(SEEN_ARTICLES_KEY);
+          seen = raw ? JSON.parse(raw) : [];
+        } catch (e) { seen = []; }
+        const seenSet = new Set(Array.isArray(seen) ? seen : []);
+        const hasNew = names.some((n) => !seenSet.has(n));
+        const dot = document.getElementById("articlesNewDot");
+        if (dot) dot.classList.toggle("show", hasNew);
+      } catch (e) {}
+    }
+
+    setTimeout(checkNewDhammaArticles, 2600);
+    window.addEventListener("online", () => { checkNewDhammaArticles(); });
+
     async function openDhammaArticlesModal() {
       closeDrawer();
       const cached = loadArticlesCache();
@@ -6581,26 +6665,91 @@
       modalOverlay.classList.add("open");
       document.getElementById("mArticlesClose").addEventListener("click", closeModal);
 
+      let currentList = cached.slice();
+
+      const updateFooterAction = () => {
+        const uncached = currentList.filter((art) => !isArticleCached(art.name));
+        if (currentList.length === 0) {
+          modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mArticlesClose">ปิด</button>`;
+          document.getElementById("mArticlesClose").addEventListener("click", closeModal);
+          return;
+        }
+        if (uncached.length > 0) {
+          modalActions.innerHTML = `
+            <button type="button" class="modal-btn modal-btn-cancel" id="mArticlesClose">ปิด</button>
+            <button type="button" class="modal-btn" id="mArticlesDlAll" style="background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;">↓ โหลดเก็บทั้งหมด (${uncached.length})</button>
+          `;
+          document.getElementById("mArticlesClose").addEventListener("click", closeModal);
+          document.getElementById("mArticlesDlAll").addEventListener("click", async () => {
+            if (!navigator.onLine) {
+              showToast("กรุณาต่ออินเทอร์เน็ตก่อนโหลดบทความเก็บไว้");
+              return;
+            }
+            const btn = document.getElementById("mArticlesDlAll");
+            if (btn) { btn.disabled = true; btn.textContent = "กำลังโหลด..."; }
+            let savedCount = 0;
+            for (const art of uncached) {
+              try {
+                await fetchAndCacheArticleText(art);
+                savedCount++;
+              } catch (e) {}
+            }
+            renderList(currentList);
+            showToast(savedCount > 0 ? `เก็บบทความออฟไลน์แล้ว ${savedCount} เรื่อง` : "โหลดบทความไม่สำเร็จ");
+          });
+        } else {
+          modalActions.innerHTML = `
+            <button type="button" class="modal-btn modal-btn-cancel" id="mArticlesClose">ปิด</button>
+            <button type="button" class="modal-btn" disabled style="background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);color:#34d399;opacity:0.85;">✓ พร้อมอ่านออฟไลน์ครบแล้ว</button>
+          `;
+          document.getElementById("mArticlesClose").addEventListener("click", closeModal);
+        }
+      };
+
       const renderList = (list) => {
+        currentList = Array.isArray(list) ? list : [];
         const listEl = document.getElementById("mArticlesList");
+        const statusEl = document.getElementById("mArticlesStatus");
         if (!listEl) return;
+        const readyCount = currentList.filter((art) => isArticleCached(art.name)).length;
+        if (statusEl && currentList.length > 0) {
+          statusEl.textContent = `พบ ${currentList.length} บทความ (เก็บในเครื่อง ${readyCount}/${currentList.length})`;
+          statusEl.style.color = readyCount === currentList.length ? "#34d399" : "#fbbf24";
+        }
         listEl.innerHTML = "";
-        list.forEach((art, idx) => {
+        currentList.forEach((art, idx) => {
+          const isReady = isArticleCached(art.name);
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.style.cssText = "width:100%;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:11px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);color:#fde68a;text-align:left;cursor:pointer;font-family:inherit;";
+          btn.style.cssText = "width:100%;display:flex;align-items:center;gap:9px;padding:11px 13px;border-radius:11px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);color:#fde68a;text-align:left;cursor:pointer;font-family:inherit;";
           btn.innerHTML = `
             <span style="min-width:22px;font-size:12px;font-weight:700;color:#fbbf24;text-align:center;">${idx + 1}</span>
             <span class="art-title" style="flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            <span style="font-size:11.5px;color:#34d399;flex-shrink:0;">อ่าน ›</span>
+            <span class="track-status-dot${isReady ? " is-ready" : ""}" style="width:8px;height:8px;flex-shrink:0;" title="${isReady ? "พร้อมอ่านออฟไลน์" : "ยังไม่ได้โหลดเก็บไว้"}"></span>
+            <span style="font-size:11.5px;color:${isReady ? "#34d399" : "#fbbf24"};flex-shrink:0;">อ่าน ›</span>
           `;
           btn.querySelector(".art-title").textContent = art.title || art.name.replace(/\.(txt|md)$/i, "");
           btn.addEventListener("click", () => openArticleReader(art));
           listEl.appendChild(btn);
         });
+        updateFooterAction();
       };
 
-      if (cached.length > 0) renderList(cached);
+      if (cached.length > 0) {
+        renderList(cached);
+        clearArticlesNewDot(cached.map((a) => a.name));
+      }
+
+      if (!navigator.onLine) {
+        const statusEl = document.getElementById("mArticlesStatus");
+        if (cached.length === 0 && statusEl) {
+          statusEl.textContent = "โหมดออฟไลน์";
+          statusEl.style.color = "#fbbf24";
+          const listEl = document.getElementById("mArticlesList");
+          if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีบทความเก็บไว้ในเครื่อง กรุณาต่ออินเทอร์เน็ตเพื่อซิงก์ครั้งแรกครับ</div>`;
+        }
+        return;
+      }
 
       try {
         const res = await fetch(ARTICLES_API_URL, { cache: "no-store" });
@@ -6637,13 +6786,14 @@
           return;
         }
         saveArticlesCache(list);
-        if (statusEl) { statusEl.textContent = `พบ ${list.length} บทความ`; statusEl.style.color = "#34d399"; }
+        window.__latestArticleNames = list.map((a) => a.name);
+        clearArticlesNewDot(window.__latestArticleNames);
         renderList(list);
       } catch (e) {
         const statusEl = document.getElementById("mArticlesStatus");
         if (statusEl) {
-          statusEl.textContent = cached.length > 0 ? "แสดงบทความล่าสุดที่เก็บไว้" : "ไม่สามารถซิงก์ได้";
-          statusEl.style.color = "#fbbf24";
+          statusEl.textContent = cached.length > 0 ? "แสดงบทความออฟไลน์" : "โหลดบทความไม่สำเร็จ";
+          statusEl.style.color = cached.length > 0 ? "#fbbf24" : "#fca5a5";
         }
       }
     }
