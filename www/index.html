@@ -7014,12 +7014,22 @@
           updateMediaSession(tracks[currentIndex], !audio.paused);
         }
       });
+      let _lastSentDurSec = 0;
       audio.addEventListener("timeupdate", () => {
+        const curDur = (audio && isFinite(audio.duration) && audio.duration > 0) ? Math.floor(audio.duration) : 0;
+        const durChanged = curDur > 0 && curDur !== _lastSentDurSec;
         const now = Date.now();
-        if (now - lastMediaPosSyncTs < 2500) return;
+        if (!durChanged && now - lastMediaPosSyncTs < 2000) return;
         lastMediaPosSyncTs = now;
-        if (currentIndex >= 0 && tracks[currentIndex] && !audio.paused) {
-          updateMediaSession(tracks[currentIndex], true);
+        if (durChanged) _lastSentDurSec = curDur;
+        if (currentIndex >= 0 && tracks[currentIndex]) {
+          updateMediaSession(tracks[currentIndex], !audio.paused);
+        }
+      });
+      audio.addEventListener("durationchange", () => {
+        if (currentIndex >= 0 && tracks[currentIndex] && isFinite(audio.duration) && audio.duration > 0) {
+          _lastSentDurSec = Math.floor(audio.duration);
+          updateMediaSession(tracks[currentIndex], !audio.paused);
         }
       });
     }
