@@ -6310,6 +6310,7 @@
     }
 
     function saveTrackPositionNow(track, sec) {
+      if (!track || !track.album) return;
       const k = getTrackPosKey(track);
       if (!k || !isFinite(sec) || sec < 0) return;
       try {
@@ -6328,6 +6329,7 @@
     }
 
     function getSavedTrackPosition(track) {
+      if (!track || !track.album) return 0;
       const k = getTrackPosKey(track);
       if (!k) return 0;
       const map = readAllPositions();
