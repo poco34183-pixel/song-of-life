@@ -5915,26 +5915,50 @@
       loadAndPlay(startIdx);
     }
 
+    function getCachedDhammaAlbumTracks(albumName) {
+      if (!albumName) return [];
+      const idx = loadDhammaSearchIndex();
+      const arr = idx && idx[albumName];
+      return Array.isArray(arr) ? arr : [];
+    }
+
     async function fetchDhammaAlbumTracks(album) {
       if (album.inlineFiles && album.inlineFiles.length > 0) {
+        saveDhammaSearchIndex(album.name, album.inlineFiles);
         return album.inlineFiles;
       }
+      const cached = getCachedDhammaAlbumTracks(album.name);
+      if (!navigator.onLine) {
+        if (cached.length > 0) return cached;
+        throw new Error("offline_empty");
+      }
       const apiUrl = DHAMMA_API_URL + "/" + encodeURIComponent(album.name);
-      const res = await fetch(apiUrl, { cache: "no-store" });
-      if (!res.ok) throw new Error("fetch_failed");
-      const items = await res.json();
-      if (!Array.isArray(items)) return [];
-      return items
-        .filter((f) => f && f.type === "file" && /\.mp3$/i.test(f.name || ""))
-        .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
-        .map((f, idx) => ({
-          id: "dhamma_" + album.name + "_" + idx + "_" + f.name,
-          name: f.name.replace(/\.mp3$/i, ""),
-          url: DHAMMA_PAGES_BASE + encodeURIComponent(album.name) + "/" + encodeURIComponent(f.name),
-          fallbackUrl: f.download_url || "",
-          isBuiltIn: true,
-          album: album.name
-        }));
+      const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+      try {
+        const res = await fetch(apiUrl, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+        if (!res.ok) throw new Error("fetch_failed");
+        const items = await res.json();
+        if (!Array.isArray(items)) return cached;
+        const list = items
+          .filter((f) => f && f.type === "file" && /\.mp3$/i.test(f.name || ""))
+          .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
+          .map((f, idx) => ({
+            id: "dhamma_" + album.name + "_" + idx + "_" + f.name,
+            name: f.name.replace(/\.mp3$/i, ""),
+            url: DHAMMA_PAGES_BASE + encodeURIComponent(album.name) + "/" + encodeURIComponent(f.name),
+            fallbackUrl: f.download_url || "",
+            isBuiltIn: true,
+            album: album.name
+          }));
+        saveDhammaSearchIndex(album.name, list);
+        return list;
+      } catch (e) {
+        if (cached.length > 0) return cached;
+        throw e;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     }
 
     async function openDhammaAlbumTracks(album) {
@@ -5953,34 +5977,40 @@
       document.getElementById("mDhammaClose").addEventListener("click", closeModal);
       document.getElementById("mDhammaBack").addEventListener("click", openDhammaAlbumsModal);
 
-      try {
-        const albumTracks = await fetchDhammaAlbumTracks(album);
-        if (album && album.name && Array.isArray(albumTracks)) saveDhammaSearchIndex(album.name, albumTracks);
-        const listEl = document.getElementById("mDhammaList");
-        const countEl = document.getElementById("mDhammaCount");
-        if (!listEl) return;
-        if (albumTracks.length === 0) {
-          if (countEl) countEl.textContent = "0 ไฟล์";
-          listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:20px 8px;font-size:13px;">ยังไม่มีไฟล์ .mp3 ในอัลบั้มนี้</div>`;
+      const renderAlbumTracksUI = async (albumTracks, isOfflineFallback) => {
+        const curListEl = document.getElementById("mDhammaList");
+        const curCountEl = document.getElementById("mDhammaCount");
+        if (!curListEl) return;
+        if (!albumTracks || albumTracks.length === 0) {
+          if (curCountEl) curCountEl.textContent = "0 ไฟล์";
+          curListEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:20px 8px;font-size:13px;">ยังไม่มีไฟล์ .mp3 ในอัลบั้มนี้</div>`;
           return;
         }
 
         const savedSet = new Set();
         if ("caches" in window) {
-          for (const tr of albumTracks) {
-            try {
-              if (await caches.match(tr.url)) savedSet.add(tr.url);
-            } catch (e) {}
-          }
+          try {
+            const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+            for (const tr of albumTracks) {
+              try {
+                const hit = (await cache.match(tr.url)) || (tr.fallbackUrl ? await cache.match(tr.fallbackUrl) : null);
+                if (hit) savedSet.add(tr.url);
+              } catch (e) {}
+            }
+          } catch (e) {}
         }
 
-        const renderRowsAndActions = () => {
-          const curListEl = document.getElementById("mDhammaList");
-          const curCountEl = document.getElementById("mDhammaCount");
-          if (!curListEl) return;
+        const drawRows = () => {
+          const listEl = document.getElementById("mDhammaList");
+          const countEl = document.getElementById("mDhammaCount");
+          if (!listEl) return;
           const uncached = albumTracks.filter((tr) => !savedSet.has(tr.url));
-          if (curCountEl) curCountEl.textContent = `${albumTracks.length} ไฟล์ (เก็บในเครื่อง ${savedSet.size})`;
-          curListEl.innerHTML = "";
+          if (countEl) {
+            const suffix = isOfflineFallback ? " • ออฟไลน์" : "";
+            countEl.textContent = `${albumTracks.length} ไฟล์ (เก็บ ${savedSet.size})${suffix}`;
+            countEl.style.color = savedSet.size === albumTracks.length ? "#34d399" : "#94a3b8";
+          }
+          listEl.innerHTML = "";
           albumTracks.forEach((tr, idx) => {
             const isSaved = savedSet.has(tr.url);
             const row = document.createElement("div");
@@ -5997,12 +6027,14 @@
             playBtn.addEventListener("click", () => playDhammaAlbumTrack(album.name, albumTracks, idx));
             row.appendChild(playBtn);
 
-            if (isSaved) {
-              const savedBadge = document.createElement("span");
-              savedBadge.style.cssText = "font-size:11px;color:#34d399;font-weight:700;flex-shrink:0;";
-              savedBadge.textContent = "✓";
-              row.appendChild(savedBadge);
+            const statusDot = document.createElement("span");
+            statusDot.className = "track-status-dot" + (isSaved ? " is-ready" : "");
+            statusDot.dataset.trackUrl = tr.url;
+            statusDot.title = isSaved ? "พร้อมฟังออฟไลน์" : "ยังไม่พร้อมออฟไลน์";
+            statusDot.style.cssText = "width:8px;height:8px;flex-shrink:0;";
+            row.appendChild(statusDot);
 
+            if (isSaved) {
               const delBtn = document.createElement("button");
               delBtn.type = "button";
               delBtn.style.cssText = "background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.38);color:#fca5a5;border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;flex-shrink:0;";
@@ -6011,11 +6043,12 @@
                 try {
                   const cache = await caches.open(OFFLINE_AUDIO_CACHE);
                   await cache.delete(tr.url);
+                  if (tr.fallbackUrl) await cache.delete(tr.fallbackUrl);
                   savedSet.delete(tr.url);
                   cachedReadyUrls.delete(tr.url);
                   refreshCachedReadyStatus();
                   showToast(`ลบแคช "${tr.name}" แล้ว`);
-                  renderRowsAndActions();
+                  drawRows();
                 } catch (e) {}
               });
               row.appendChild(delBtn);
@@ -6027,7 +6060,7 @@
               dlBtn.addEventListener("click", () => startSelectiveOfflineDownload([tr]));
               row.appendChild(dlBtn);
             }
-            curListEl.appendChild(row);
+            listEl.appendChild(row);
           });
 
           if (uncached.length > 0) {
@@ -6046,12 +6079,39 @@
           }
         };
 
-        renderRowsAndActions();
+        drawRows();
+      };
+
+      const cachedTracks = (album.inlineFiles && album.inlineFiles.length > 0)
+        ? album.inlineFiles
+        : getCachedDhammaAlbumTracks(album.name);
+
+      if (cachedTracks.length > 0) {
+        await renderAlbumTracksUI(cachedTracks, !navigator.onLine);
+      }
+
+      if (!navigator.onLine) {
+        if (cachedTracks.length === 0) {
+          const listEl = document.getElementById("mDhammaList");
+          const countEl = document.getElementById("mDhammaCount");
+          if (countEl) countEl.textContent = "โหมดออฟไลน์";
+          if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#fca5a5;padding:18px 8px;font-size:13px;">ยังไม่ได้ดาวน์โหลดรายการไฟล์ในอัลบั้มนี้<br>กรุณาต่ออินเทอร์เน็ตแล้วเปิดอัลบั้มนี้อีกครั้งครับ</div>`;
+        }
+        return;
+      }
+
+      try {
+        const albumTracks = await fetchDhammaAlbumTracks(album);
+        if (modalTitle.textContent === album.name && document.getElementById("mDhammaList")) {
+          await renderAlbumTracksUI(albumTracks, false);
+        }
       } catch (e) {
-        const listEl = document.getElementById("mDhammaList");
-        const countEl = document.getElementById("mDhammaCount");
-        if (countEl) countEl.textContent = "โหลดไม่สำเร็จ";
-        if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#fca5a5;padding:18px 8px;font-size:13px;">ไม่สามารถเชื่อมต่อ GitHub ได้ กรุณาลองใหม่อีกครั้ง</div>`;
+        if (cachedTracks.length === 0) {
+          const listEl = document.getElementById("mDhammaList");
+          const countEl = document.getElementById("mDhammaCount");
+          if (countEl) countEl.textContent = "โหลดไม่สำเร็จ";
+          if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#fca5a5;padding:18px 8px;font-size:13px;">ไม่สามารถเชื่อมต่อ GitHub ได้ กรุณาลองใหม่อีกครั้ง</div>`;
+        }
       }
     }
 
@@ -6081,12 +6141,16 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.style.cssText = "width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.32);color:#fde68a;text-align:left;cursor:pointer;font-family:inherit;";
+          const albTracks = (alb.inlineFiles && alb.inlineFiles.length > 0) ? alb.inlineFiles : getCachedDhammaAlbumTracks(alb.name);
+          const albReady = albTracks.filter((tr) => tr && tr.url && cachedReadyUrls.has(tr.url)).length;
+          const albAllReady = albTracks.length > 0 && albReady === albTracks.length;
           btn.innerHTML = `
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:#fbbf24;">
               <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             </svg>
             <span style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            <span style="font-size:12px;color:#fbbf24;flex-shrink:0;">เปิด ›</span>
+            <span class="track-status-dot${albAllReady ? " is-ready" : ""}" style="width:8px;height:8px;flex-shrink:0;" title="${albAllReady ? "พร้อมฟังออฟไลน์" : "ยังไม่ครบออฟไลน์"}"></span>
+            <span style="font-size:12px;color:#fbbf24;flex-shrink:0;">${albTracks.length > 0 ? albReady + "/" + albTracks.length + " " : ""}เปิด ›</span>
           `;
           btn.querySelector("span").textContent = alb.name;
           btn.addEventListener("click", () => openDhammaAlbumTracks(alb));
