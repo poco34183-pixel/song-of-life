@@ -4731,6 +4731,7 @@
             <div class="npq-row-name"></div>
             <div class="npq-row-artist">วัดป่าสักง่า${favoriteIds.includes(t.id) ? " • ❤️" : ""}${bookmarks.some((b) => b.id === t.id) ? " • 🔖" : ""}${queuedNextTrackIds[0] === t.id ? " • ถัดไป" : (queuedNextTrackIds.includes(t.id) ? ` • คิว #${queuedNextTrackIds.indexOf(t.id) + 1}` : "")}</div>
           </div>
+          <span class="track-status-dot${(!t.url || t.url.startsWith('blob:') || cachedReadyUrls.has(t.url)) ? ' is-ready' : ''}" data-track-url="${(t.url || '').replace(/"/g, '&quot;')}" title="${(!t.url || t.url.startsWith('blob:') || cachedReadyUrls.has(t.url)) ? 'พร้อมฟังออฟไลน์' : 'ยังไม่พร้อมออฟไลน์'}" style="margin-right:4px;"></span>
           ${i === currentIndex ? `<div class="npq-mini-cd ${!audio.paused ? 'playing' : ''}" aria-label="กำลังเล่น"><div class="npq-mini-cd-hole"></div></div>` : `<span class="npq-num-badge">${pos + 1}</span>`}
         `;
         row.querySelector(".npq-row-name").textContent = t.name;
@@ -5494,7 +5495,7 @@
         const keys = await cache.keys();
         cachedReadyUrls.clear();
         keys.forEach((req) => { if (req && req.url) cachedReadyUrls.add(req.url); });
-        playlistEl.querySelectorAll(".track-status-dot").forEach((dot) => {
+        document.querySelectorAll(".track-status-dot[data-track-url]").forEach((dot) => {
           const u = dot.dataset.trackUrl || "";
           const ready = !u || u.startsWith("blob:") || cachedReadyUrls.has(u);
           dot.classList.toggle("is-ready", ready);
