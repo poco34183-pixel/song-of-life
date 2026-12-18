@@ -72,10 +72,22 @@ jobs:
             }
           '
 
-      - name: Install Capacitor and add Android (exclude heavy MP3s from APK)
+      - name: Install Capacitor and add Android (offline-first, exclude heavy MP3s from APK)
         run: |
           rm -rf www/songs www/dhamma
           find www -type f -iname "*.mp3" -delete
+          python3 - << 'EOF'
+          import json, os
+          cfg_path = "capacitor.config.json"
+          if os.path.exists(cfg_path):
+            with open(cfg_path, "r", encoding="utf-8") as f:
+              cfg = json.load(f)
+            if "server" in cfg:
+              cfg.pop("server", None)
+              with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=2, ensure_ascii=False)
+              print("Removed server.url from capacitor.config.json so APK opens offline immediately.")
+          EOF
           npm install
           if [ ! -d "android" ]; then
             npx cap add android
