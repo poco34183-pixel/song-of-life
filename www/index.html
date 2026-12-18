@@ -2332,7 +2332,6 @@
       user-select: none;
       -webkit-touch-callout: none;
     }
-    #mArticleBodyText, #mArticleBodyText *,
     input, textarea {
       -webkit-user-select: text !important;
       user-select: text !important;
@@ -3381,6 +3380,7 @@
 
     // Modal Helper
     function closeModal() {
+      if (typeof stopArticleSpeech === "function") stopArticleSpeech();
       modalOverlay.classList.remove("open");
     }
 
@@ -6660,6 +6660,107 @@
       return clamped;
     }
 
+    let _artTtsActive = false;
+    let _artTtsChunks = [];
+    let _artTtsIdx = 0;
+
+    function stopArticleSpeech() {
+      _artTtsActive = false;
+      _artTtsChunks = [];
+      _artTtsIdx = 0;
+      try {
+        if ("speechSynthesis" in window && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+      const lbl = document.getElementById("mArtTtsLabel");
+      if (lbl) lbl.textContent = "อ่านด้วยเสียง";
+      const btn = document.getElementById("mArtTtsBtn");
+      if (btn) {
+        btn.style.background = "rgba(251,191,36,0.16)";
+        btn.style.borderColor = "rgba(251,191,36,0.5)";
+        btn.style.color = "#fde68a";
+      }
+    }
+
+    function pickWarmThaiFemaleVoice() {
+      try {
+        const voices = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
+        const thVoices = voices.filter((v) => v && /th/i.test(v.lang || ""));
+        if (thVoices.length === 0) return null;
+        const femaleHints = ["female", "woman", "girl", "kanya", "somsi", "premwadee", "th-th-x-thc", "th-th-x-thb", "network"];
+        for (const h of femaleHints) {
+          const hit = thVoices.find((v) => ((v.name || "") + " " + (v.voiceURI || "")).toLowerCase().includes(h));
+          if (hit) return hit;
+        }
+        return thVoices[0];
+      } catch (e) { return null; }
+    }
+
+    function speakNextArticleChunk() {
+      if (!_artTtsActive) return;
+      if (_artTtsIdx >= _artTtsChunks.length) {
+        stopArticleSpeech();
+        return;
+      }
+      const chunk = _artTtsChunks[_artTtsIdx++];
+      if (!chunk || !chunk.trim()) {
+        speakNextArticleChunk();
+        return;
+      }
+      const utt = new SpeechSynthesisUtterance(chunk);
+      utt.lang = "th-TH";
+      utt.rate = 0.84;
+      utt.pitch = 1.03;
+      utt.volume = 1.0;
+      const v = pickWarmThaiFemaleVoice();
+      if (v) utt.voice = v;
+      utt.onend = () => {
+        if (_artTtsActive) setTimeout(speakNextArticleChunk, 320);
+      };
+      utt.onerror = () => {
+        if (_artTtsActive) stopArticleSpeech();
+      };
+      try {
+        window.speechSynthesis.speak(utt);
+      } catch (e) {
+        stopArticleSpeech();
+      }
+    }
+
+    function startArticleSpeech(title, bodyText) {
+      if (!("speechSynthesis" in window) || !window.speechSynthesis) {
+        showToast("อุปกรณ์นี้ไม่รองรับการอ่านออกเสียงครับ");
+        return;
+      }
+      stopArticleSpeech();
+      const raw = ((title ? title + "\n" : "") + (bodyText || "")).replace(/\*\*/g, "").replace(/[•▪►]/g, " ");
+      const lines = raw.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+      const chunks = [];
+      for (const ln of lines) {
+        if (ln.length <= 220) {
+          chunks.push(ln);
+        } else {
+          for (let i = 0; i < ln.length; i += 200) {
+            chunks.push(ln.slice(i, i + 200));
+          }
+        }
+      }
+      if (chunks.length === 0) return;
+      _artTtsChunks = chunks;
+      _artTtsIdx = 0;
+      _artTtsActive = true;
+      const lbl = document.getElementById("mArtTtsLabel");
+      if (lbl) lbl.textContent = "หยุดอ่าน";
+      const btn = document.getElementById("mArtTtsBtn");
+      if (btn) {
+        btn.style.background = "rgba(239,68,68,0.18)";
+        btn.style.borderColor = "rgba(248,113,113,0.55)";
+        btn.style.color = "#fecaca";
+      }
+      speakNextArticleChunk();
+    }
+
     async function openArticleReader(article) {
       const title = article.title || article.name.replace(/\.(txt|md)$/i, "");
       const curPx = getArticleFontSize();
@@ -6675,55 +6776,28 @@
         <div id="mArticleBodyText" style="max-height:56vh;overflow-y:auto;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.2);color:#f1f5f9;font-size:${curPx}px;line-height:1.85;white-space:pre-wrap;word-break:break-word;">กำลังเปิดบทความ...</div>
       `;
       modalActions.innerHTML = `
-        <button type="button" class="modal-btn" id="mArtCopyBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span id="mArtCopyLabel">คัดลอก</span>
+        <button type="button" class="modal-btn" id="mArtTtsBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.5);color:#fde68a;font-weight:700;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="mArtTtsLabel">อ่านด้วยเสียง</span>
         </button>
         <button type="button" class="modal-btn modal-btn-ok" id="mArtClose">ปิด</button>
       `;
       modalOverlay.classList.add("open");
-      document.getElementById("mArtClose").addEventListener("click", closeModal);
-      document.getElementById("mArtCopyBtn").addEventListener("click", async () => {
+      document.getElementById("mArtClose").addEventListener("click", () => { stopArticleSpeech(); closeModal(); });
+      document.getElementById("mArtBack").addEventListener("click", () => { stopArticleSpeech(); openDhammaArticlesModal(); });
+      document.getElementById("mArtTtsBtn").addEventListener("click", () => {
+        if (_artTtsActive) {
+          stopArticleSpeech();
+          return;
+        }
         const el = document.getElementById("mArticleBodyText");
         const rawBody = el ? (el.textContent || "").trim() : "";
         if (!rawBody || rawBody === "กำลังเปิดบทความ...") {
-          showToast("ยังไม่มีข้อความให้คัดลอกครับ");
+          showToast("กรุณารอสักครู่ให้บทความโหลดเสร็จครับ");
           return;
         }
-        const fullText = title + "\n\n" + rawBody;
-        let copied = false;
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          try {
-            await navigator.clipboard.writeText(fullText);
-            copied = true;
-          } catch (e) {}
-        }
-        if (!copied) {
-          try {
-            const ta = document.createElement("textarea");
-            ta.value = fullText;
-            ta.setAttribute("readonly", "");
-            ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
-            ta.setSelectionRange(0, ta.value.length);
-            copied = document.execCommand("copy");
-            document.body.removeChild(ta);
-          } catch (e) {}
-        }
-        if (copied) {
-          const lbl = document.getElementById("mArtCopyLabel");
-          if (lbl) {
-            lbl.textContent = "คัดลอกแล้ว ✓";
-            setTimeout(() => { const l2 = document.getElementById("mArtCopyLabel"); if (l2) l2.textContent = "คัดลอก"; }, 1800);
-          }
-          showToast("คัดลอกบทความแล้ว นำไปวางโพสต์ต่อได้เลยครับ");
-        } else {
-          showToast("ไม่สามารถคัดลอกได้ กรุณากดค้างเลือกข้อความครับ");
-        }
+        startArticleSpeech(title, rawBody);
       });
-      document.getElementById("mArtBack").addEventListener("click", openDhammaArticlesModal);
       document.getElementById("mArtFontMinus").addEventListener("click", () => setArticleFontSize(getArticleFontSize() - 1));
       document.getElementById("mArtFontPlus").addEventListener("click", () => setArticleFontSize(getArticleFontSize() + 1));
 
@@ -6987,7 +7061,7 @@
     (function () {
       const isAllowedSelect = (target) => {
         if (!target || typeof target.closest !== "function") return false;
-        return Boolean(target.closest("#mArticleBodyText, input, textarea"));
+        return Boolean(target.closest("input, textarea"));
       };
       document.addEventListener("selectstart", (e) => {
         if (!isAllowedSelect(e.target)) e.preventDefault();
