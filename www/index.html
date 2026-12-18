@@ -6200,7 +6200,7 @@
           }
           return;
         }
-        if (!res.ok) throw new Error("api_err");
+        if (!res.ok) throw new Error("HTTP_" + res.status);
         const items = await res.json();
         if (!Array.isArray(items)) throw new Error("bad_json");
 
@@ -6630,7 +6630,7 @@
     async function checkNewDhammaArticles() {
       if (!navigator.onLine) return;
       try {
-        const res = await fetch(ARTICLES_API_URL, { cache: "no-store" });
+        const res = await fetch(ARTICLES_API_URL + "?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const items = await res.json();
         if (!Array.isArray(items)) return;
@@ -6660,13 +6660,16 @@
       modalTitle.textContent = "บทความธรรมะ";
       modalBody.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;">
-          <span id="mArticlesStatus" style="font-size:12px;color:#34d399;">กำลังซิงก์บทความ...</span>
+          <span id="mArticlesStatus" style="font-size:12px;color:#34d399;flex:1;min-width:0;">กำลังซิงก์บทความ...</span>
+          <button type="button" id="mArticlesRefreshBtn" style="background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.4);color:#fbbf24;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;">↻ รีเฟรช</button>
         </div>
         <div id="mArticlesList" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mArticlesClose">ปิด</button>`;
       modalOverlay.classList.add("open");
       document.getElementById("mArticlesClose").addEventListener("click", closeModal);
+      const refBtn = document.getElementById("mArticlesRefreshBtn");
+      if (refBtn) refBtn.addEventListener("click", () => { openDhammaArticlesModal(); });
 
       let currentList = cached.slice();
 
@@ -6755,7 +6758,7 @@
       }
 
       try {
-        const res = await fetch(ARTICLES_API_URL, { cache: "no-store" });
+        const res = await fetch(ARTICLES_API_URL + "?t=" + Date.now(), { cache: "no-store" });
         const statusEl = document.getElementById("mArticlesStatus");
         const listEl = document.getElementById("mArticlesList");
         if (res.status === 404) {
@@ -6795,7 +6798,11 @@
       } catch (e) {
         const statusEl = document.getElementById("mArticlesStatus");
         if (statusEl) {
-          statusEl.textContent = cached.length > 0 ? "แสดงบทความออฟไลน์" : "โหลดบทความไม่สำเร็จ";
+          const isRateLimit = e && String(e.message || "").indexOf("HTTP_403") !== -1;
+          const codeTxt = e && e.message && String(e.message).startsWith("HTTP_") ? ` (${e.message.replace("HTTP_", "")})` : "";
+          statusEl.textContent = isRateLimit
+            ? "ติดลิมิต GitHub ชั่วคราว (403) • ลองสลับ Wi-Fi/รีเฟรช"
+            : (cached.length > 0 ? `แสดงออฟไลน์${codeTxt}` : `โหลดไม่สำเร็จ${codeTxt}`);
           statusEl.style.color = cached.length > 0 ? "#fbbf24" : "#fca5a5";
         }
       }
