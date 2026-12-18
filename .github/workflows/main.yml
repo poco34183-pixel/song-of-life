@@ -365,8 +365,16 @@ jobs:
                   createChannel();
                   mediaSession = new MediaSession(this, "SongsOfLifeSession");
                   mediaSession.setCallback(new MediaSession.Callback() {{
-                      @Override public void onPlay() {{ MainActivity.dispatchMediaAction("play"); }}
-                      @Override public void onPause() {{ MainActivity.dispatchMediaAction("pause"); }}
+                      @Override public void onPlay() {{
+                          isPlaying = true;
+                          syncNow();
+                          MainActivity.dispatchMediaAction("play");
+                      }}
+                      @Override public void onPause() {{
+                          isPlaying = false;
+                          syncNow();
+                          MainActivity.dispatchMediaAction("pause");
+                      }}
                       @Override public void onSkipToNext() {{ MainActivity.dispatchMediaAction("next"); }}
                       @Override public void onSkipToPrevious() {{ MainActivity.dispatchMediaAction("prev"); }}
                   }});
@@ -385,7 +393,9 @@ jobs:
                           MainActivity.dispatchMediaAction("prev");
                           return START_STICKY;
                       }} else if (ACTION_TOGGLE.equals(act)) {{
-                          MainActivity.dispatchMediaAction("toggle");
+                          isPlaying = !isPlaying;
+                          syncNow();
+                          MainActivity.dispatchMediaAction(isPlaying ? "play" : "pause");
                           return START_STICKY;
                       }} else if (ACTION_NEXT.equals(act)) {{
                           MainActivity.dispatchMediaAction("next");
@@ -398,6 +408,11 @@ jobs:
                           isPlaying = intent.getBooleanExtra("playing", false);
                       }}
                   }}
+                  syncNow();
+                  return START_STICKY;
+              }}
+
+              private void syncNow() {{
                   updateMediaSession();
                   MusicWidgetProvider.updateAll(this, currentTitle, currentArtist, isPlaying);
                   Notification notif = buildNotification();
@@ -410,7 +425,6 @@ jobs:
                       if (isPlaying && !wakeLock.isHeld()) wakeLock.acquire(6 * 60 * 60 * 1000L);
                       else if (!isPlaying && wakeLock.isHeld()) wakeLock.release();
                   }}
-                  return START_STICKY;
               }}
 
               private void updateMediaSession() {{
