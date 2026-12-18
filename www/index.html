@@ -2325,6 +2325,19 @@
     body.font-scale-xl .drawer-label { font-size: 17.5px !important; }
     body.font-scale-xl .daily-quote-bar { font-size: 14.5px !important; }
     body.font-scale-xl #songTitle { font-size: 17.5px !important; }
+  
+    /* ป้องกันการกดค้างเลือก/คัดลอกตัวหนังสือทั่วทั้งแอป ยกเว้นเนื้อหาบทความธรรมะ */
+    html, body, body * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #mArticleBodyText, #mArticleBodyText *,
+    input, textarea {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      -webkit-touch-callout: default !important;
+    }
   </style>
 </head>
 <body>
@@ -6549,9 +6562,55 @@
         </div>
         <div id="mArticleBodyText" style="max-height:56vh;overflow-y:auto;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.2);color:#f1f5f9;font-size:${curPx}px;line-height:1.85;white-space:pre-wrap;word-break:break-word;">กำลังเปิดบทความ...</div>
       `;
-      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mArtClose">ปิด</button>`;
+      modalActions.innerHTML = `
+        <button type="button" class="modal-btn" id="mArtCopyBtn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="mArtCopyLabel">คัดลอก</span>
+        </button>
+        <button type="button" class="modal-btn modal-btn-ok" id="mArtClose">ปิด</button>
+      `;
       modalOverlay.classList.add("open");
       document.getElementById("mArtClose").addEventListener("click", closeModal);
+      document.getElementById("mArtCopyBtn").addEventListener("click", async () => {
+        const el = document.getElementById("mArticleBodyText");
+        const rawBody = el ? (el.textContent || "").trim() : "";
+        if (!rawBody || rawBody === "กำลังเปิดบทความ...") {
+          showToast("ยังไม่มีข้อความให้คัดลอกครับ");
+          return;
+        }
+        const fullText = title + "\n\n" + rawBody;
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          try {
+            await navigator.clipboard.writeText(fullText);
+            copied = true;
+          } catch (e) {}
+        }
+        if (!copied) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = fullText;
+            ta.setAttribute("readonly", "");
+            ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            copied = document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch (e) {}
+        }
+        if (copied) {
+          const lbl = document.getElementById("mArtCopyLabel");
+          if (lbl) {
+            lbl.textContent = "คัดลอกแล้ว ✓";
+            setTimeout(() => { const l2 = document.getElementById("mArtCopyLabel"); if (l2) l2.textContent = "คัดลอก"; }, 1800);
+          }
+          showToast("คัดลอกบทความแล้ว นำไปวางโพสต์ต่อได้เลยครับ");
+        } else {
+          showToast("ไม่สามารถคัดลอกได้ กรุณากดค้างเลือกข้อความครับ");
+        }
+      });
       document.getElementById("mArtBack").addEventListener("click", openDhammaArticlesModal);
       document.getElementById("mArtFontMinus").addEventListener("click", () => setArticleFontSize(getArticleFontSize() - 1));
       document.getElementById("mArtFontPlus").addEventListener("click", () => setArticleFontSize(getArticleFontSize() + 1));
@@ -6811,6 +6870,25 @@
     if (dhammaArticlesBtn) {
       dhammaArticlesBtn.addEventListener("click", openDhammaArticlesModal);
     }
+  
+    // ป้องกันการเลือก/คัดลอกตัวหนังสือทั่วแอป ยกเว้น #mArticleBodyText และช่องกรอกข้อความ
+    (function () {
+      const isAllowedSelect = (target) => {
+        if (!target || typeof target.closest !== "function") return false;
+        return Boolean(target.closest("#mArticleBodyText, input, textarea"));
+      };
+      document.addEventListener("selectstart", (e) => {
+        if (!isAllowedSelect(e.target)) e.preventDefault();
+      });
+      document.addEventListener("contextmenu", (e) => {
+        if (!isAllowedSelect(e.target)) e.preventDefault();
+      });
+      document.addEventListener("copy", (e) => {
+        const sel = window.getSelection ? window.getSelection() : null;
+        const anchor = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+        if (!isAllowedSelect(e.target) && !isAllowedSelect(anchor)) e.preventDefault();
+      });
+    })();
   </script>
 </body>
 </html>
