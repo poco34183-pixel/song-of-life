@@ -3809,14 +3809,36 @@
       bookmarkNowBtn.classList.toggle("active-bm", bookmarks.some((b) => b.id === current.id));
     }
 
+    let lastMediaPosSyncTs = 0;
     function updateMediaSession(track, isPlaying) {
+      const posMs = (audio && isFinite(audio.currentTime)) ? Math.max(0, audio.currentTime * 1000) : 0;
+      const durMs = (audio && isFinite(audio.duration) && audio.duration > 0) ? Math.max(0, audio.duration * 1000) : 0;
       try {
-        if (window.AndroidMedia && typeof window.AndroidMedia.updateState === "function") {
-          window.AndroidMedia.updateState(
-            track ? track.name : "บทเพลงแห่งชีวิต",
-            "วัดป่าสักง่า",
-            !!isPlaying
-          );
+        if (window.AndroidMedia) {
+          if (typeof window.AndroidMedia.updateStateWithPosition === "function") {
+            window.AndroidMedia.updateStateWithPosition(
+              track ? track.name : "บทเพลงแห่งชีวิต",
+              "วัดป่าสักง่า",
+              !!isPlaying,
+              posMs,
+              durMs
+            );
+          } else if (typeof window.AndroidMedia.updateState === "function") {
+            window.AndroidMedia.updateState(
+              track ? track.name : "บทเพลงแห่งชีวิต",
+              "วัดป่าสักง่า",
+              !!isPlaying
+            );
+          }
+        }
+      } catch (e) {}
+      try {
+        if ("mediaSession" in navigator && typeof navigator.mediaSession.setPositionState === "function" && durMs > 0) {
+          navigator.mediaSession.setPositionState({
+            duration: durMs / 1000,
+            playbackRate: isPlaying ? 1 : 0,
+            position: Math.min(posMs / 1000, durMs / 1000)
+          });
         }
       } catch (e) {}
       if (!("mediaSession" in navigator)) return;
@@ -3833,6 +3855,14 @@
     }
 
     window.__nativeMediaAction = function(action) {
+      if (typeof action === "string" && action.startsWith("seek:")) {
+        const ms = Number(action.slice(5));
+        if (isFinite(ms) && ms >= 0 && audio && audio.src) {
+          try { audio.currentTime = ms / 1000; } catch (e) {}
+          updateMediaSession(tracks[currentIndex] || null, !audio.paused);
+        }
+        return;
+      }
       if (action === "play") {
         if (currentIndex < 0 && tracks.length > 0) {
           let resumeIdx = 0;
@@ -6971,6 +7001,28 @@
         if (!isAllowedSelect(e.target) && !isAllowedSelect(anchor)) e.preventDefault();
       });
     })();
+  
+    // ส่งเวลาและความยาวเพลงจริงไปยังหน้าจอล็อก/วิดเจ็ต
+    if (typeof audio !== "undefined" && audio) {
+      audio.addEventListener("loadedmetadata", () => {
+        if (currentIndex >= 0 && tracks[currentIndex]) {
+          updateMediaSession(tracks[currentIndex], !audio.paused);
+        }
+      });
+      audio.addEventListener("seeked", () => {
+        if (currentIndex >= 0 && tracks[currentIndex]) {
+          updateMediaSession(tracks[currentIndex], !audio.paused);
+        }
+      });
+      audio.addEventListener("timeupdate", () => {
+        const now = Date.now();
+        if (now - lastMediaPosSyncTs < 2500) return;
+        lastMediaPosSyncTs = now;
+        if (currentIndex >= 0 && tracks[currentIndex] && !audio.paused) {
+          updateMediaSession(tracks[currentIndex], true);
+        }
+      });
+    }
   </script>
 </body>
 </html>
