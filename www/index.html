@@ -2789,19 +2789,15 @@
     <input type="file" id="folderInput" class="hidden-input" webkitdirectory directory multiple />
 
     <div class="search-row">
-      <div class="search-wrap">
-        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      <button type="button" id="dhammaArticlesBtn" class="mp3-mini-btn" style="flex:1;min-width:0;gap:7px;font-size:13.5px;border-style:solid;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;" title="บทความธรรมะ">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#fbbf24;flex-shrink:0;">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
         </svg>
-        <input type="text" id="searchInput" class="search-input" placeholder="ค้นหาธรรมะหรือบทเพลง..." aria-label="ค้นหาชื่อเพลง" />
-        <button type="button" id="clearSearchBtn" class="clear-search" title="ล้างคำค้นหา" aria-label="ล้างคำค้นหา">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
+        <span style="white-space:nowrap;">บทความธรรมะ</span>
+      </button>
+      <input type="hidden" id="searchInput" value="" />
+      <button type="button" id="clearSearchBtn" style="display:none;" aria-hidden="true"></button>
       <button type="button" id="uploadBtn" class="mp3-mini-btn" title="เพิ่มไฟล์ MP3 จากเครื่อง" aria-label="เพิ่มไฟล์ MP3">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
           <path d="M12 5v14M5 12h14"/>
@@ -6411,6 +6407,185 @@
         map[albumName] = albumTracks;
         localStorage.setItem(DHAMMA_SEARCH_INDEX_KEY, JSON.stringify(map));
       } catch (e) {}
+    }
+
+    // === ระบบบทความธรรมะ (www/articles/*.txt, *.md) ===
+    const ARTICLES_API_URL = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/articles";
+    const ARTICLES_PAGES_BASE = "https://poco34183-pixel.github.io/song-of-life/www/articles/";
+    const ARTICLES_LIST_KEY = "sol_articles_list_v1";
+    const ARTICLE_TEXT_PREFIX = "sol_article_text_v1_";
+    const ARTICLE_FONT_KEY = "sol_article_font_px_v1";
+    const dhammaArticlesBtn = document.getElementById("dhammaArticlesBtn");
+
+    function loadArticlesCache() {
+      try {
+        const raw = localStorage.getItem(ARTICLES_LIST_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+
+    function saveArticlesCache(list) {
+      try { localStorage.setItem(ARTICLES_LIST_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function getArticleFontSize() {
+      try {
+        const v = parseInt(localStorage.getItem(ARTICLE_FONT_KEY) || "15", 10);
+        return (!isNaN(v) && v >= 13 && v <= 26) ? v : 15;
+      } catch (e) { return 15; }
+    }
+
+    function setArticleFontSize(px) {
+      const clamped = Math.max(13, Math.min(26, px));
+      try { localStorage.setItem(ARTICLE_FONT_KEY, String(clamped)); } catch (e) {}
+      const bodyEl = document.getElementById("mArticleBodyText");
+      if (bodyEl) bodyEl.style.fontSize = clamped + "px";
+      return clamped;
+    }
+
+    async function openArticleReader(article) {
+      const title = article.title || article.name.replace(/\.(txt|md)$/i, "");
+      const curPx = getArticleFontSize();
+      modalTitle.textContent = title;
+      modalBody.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <button type="button" id="mArtBack" style="background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.4);color:#fbbf24;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">← รายการบทความ</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="mArtFontMinus" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#e2e8f0;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">ก-</button>
+            <button type="button" id="mArtFontPlus" style="background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);color:#fbbf24;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">ก+</button>
+          </div>
+        </div>
+        <div id="mArticleBodyText" style="max-height:56vh;overflow-y:auto;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.2);color:#f1f5f9;font-size:${curPx}px;line-height:1.85;white-space:pre-wrap;word-break:break-word;">กำลังเปิดบทความ...</div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mArtClose">ปิด</button>`;
+      modalOverlay.classList.add("open");
+      document.getElementById("mArtClose").addEventListener("click", closeModal);
+      document.getElementById("mArtBack").addEventListener("click", openDhammaArticlesModal);
+      document.getElementById("mArtFontMinus").addEventListener("click", () => setArticleFontSize(getArticleFontSize() - 1));
+      document.getElementById("mArtFontPlus").addEventListener("click", () => setArticleFontSize(getArticleFontSize() + 1));
+
+      const bodyEl = document.getElementById("mArticleBodyText");
+      const cacheKey = ARTICLE_TEXT_PREFIX + article.name;
+      let cachedText = "";
+      try { cachedText = localStorage.getItem(cacheKey) || ""; } catch (e) {}
+      if (cachedText && bodyEl) bodyEl.textContent = cachedText;
+
+      if (!navigator.onLine) {
+        if (!cachedText && bodyEl) {
+          bodyEl.textContent = "ยังไม่มีบทความนี้เก็บไว้ในเครื่อง กรุณาต่ออินเทอร์เน็ตเพื่อเปิดอ่านครั้งแรกครับ";
+        }
+        return;
+      }
+
+      try {
+        let res = null;
+        try {
+          const r1 = await fetch(article.url, { cache: "no-store" });
+          if (r1 && r1.ok) res = r1;
+        } catch (e1) {}
+        if (!res && article.fallbackUrl) {
+          const r2 = await fetch(article.fallbackUrl, { cache: "no-store" });
+          if (r2 && r2.ok) res = r2;
+        }
+        if (res && res.ok) {
+          const content = await res.text();
+          try { localStorage.setItem(cacheKey, content); } catch (e) {}
+          const curEl = document.getElementById("mArticleBodyText");
+          if (curEl) curEl.textContent = content.trim() || "(ยังไม่มีข้อความในบทความนี้)";
+        } else if (!cachedText && bodyEl) {
+          bodyEl.textContent = "ไม่สามารถโหลดบทความได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง";
+        }
+      } catch (e) {
+        if (!cachedText && bodyEl) {
+          bodyEl.textContent = "ไม่สามารถโหลดบทความได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง";
+        }
+      }
+    }
+
+    async function openDhammaArticlesModal() {
+      closeDrawer();
+      const cached = loadArticlesCache();
+      modalTitle.textContent = "บทความธรรมะ";
+      modalBody.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;">
+          <span id="mArticlesStatus" style="font-size:12px;color:#34d399;">กำลังซิงก์บทความ...</span>
+        </div>
+        <div id="mArticlesList" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+      `;
+      modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mArticlesClose">ปิด</button>`;
+      modalOverlay.classList.add("open");
+      document.getElementById("mArticlesClose").addEventListener("click", closeModal);
+
+      const renderList = (list) => {
+        const listEl = document.getElementById("mArticlesList");
+        if (!listEl) return;
+        listEl.innerHTML = "";
+        list.forEach((art, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.style.cssText = "width:100%;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:11px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);color:#fde68a;text-align:left;cursor:pointer;font-family:inherit;";
+          btn.innerHTML = `
+            <span style="min-width:22px;font-size:12px;font-weight:700;color:#fbbf24;text-align:center;">${idx + 1}</span>
+            <span class="art-title" style="flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <span style="font-size:11.5px;color:#34d399;flex-shrink:0;">อ่าน ›</span>
+          `;
+          btn.querySelector(".art-title").textContent = art.title || art.name.replace(/\.(txt|md)$/i, "");
+          btn.addEventListener("click", () => openArticleReader(art));
+          listEl.appendChild(btn);
+        });
+      };
+
+      if (cached.length > 0) renderList(cached);
+
+      try {
+        const res = await fetch(ARTICLES_API_URL, { cache: "no-store" });
+        const statusEl = document.getElementById("mArticlesStatus");
+        const listEl = document.getElementById("mArticlesList");
+        if (res.status === 404) {
+          if (statusEl) { statusEl.textContent = "ยังไม่มีโฟลเดอร์บทความ"; statusEl.style.color = "#fbbf24"; }
+          if (listEl) {
+            listEl.innerHTML = `
+              <div style="padding:14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;font-size:12.5px;line-height:1.6;">
+                สร้างโฟลเดอร์ <strong style="color:#fbbf24;">www/articles/</strong> บน GitHub แล้วอัปโหลดไฟล์ <strong>.txt</strong> บทความธรรมะไว้ด้านใน รายชื่อบทความจะมาแสดงที่นี่อัตโนมัติครับ
+              </div>
+            `;
+          }
+          return;
+        }
+        if (!res.ok) throw new Error("api_err");
+        const items = await res.json();
+        if (!Array.isArray(items)) throw new Error("bad_json");
+
+        const list = items
+          .filter((f) => f && f.type === "file" && /\.(txt|md)$/i.test(f.name || ""))
+          .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
+          .map((f) => ({
+            name: f.name,
+            title: f.name.replace(/\.(txt|md)$/i, ""),
+            url: ARTICLES_PAGES_BASE + encodeURIComponent(f.name),
+            fallbackUrl: f.download_url || ""
+          }));
+
+        if (list.length === 0) {
+          if (statusEl) { statusEl.textContent = "ยังไม่มีบทความ"; statusEl.style.color = "#fbbf24"; }
+          if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีไฟล์ .txt ใน www/articles/</div>`;
+          return;
+        }
+        saveArticlesCache(list);
+        if (statusEl) { statusEl.textContent = `พบ ${list.length} บทความ`; statusEl.style.color = "#34d399"; }
+        renderList(list);
+      } catch (e) {
+        const statusEl = document.getElementById("mArticlesStatus");
+        if (statusEl) {
+          statusEl.textContent = cached.length > 0 ? "แสดงบทความล่าสุดที่เก็บไว้" : "ไม่สามารถซิงก์ได้";
+          statusEl.style.color = "#fbbf24";
+        }
+      }
+    }
+
+    if (dhammaArticlesBtn) {
+      dhammaArticlesBtn.addEventListener("click", openDhammaArticlesModal);
     }
   </script>
 </body>
