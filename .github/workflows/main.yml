@@ -368,15 +368,15 @@ jobs:
                       @Override public void onPlay() {{
                           isPlaying = true;
                           syncNow();
-                          MainActivity.dispatchMediaAction("play");
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "play");
                       }}
                       @Override public void onPause() {{
                           isPlaying = false;
                           syncNow();
-                          MainActivity.dispatchMediaAction("pause");
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "pause");
                       }}
-                      @Override public void onSkipToNext() {{ MainActivity.dispatchMediaAction("next"); }}
-                      @Override public void onSkipToPrevious() {{ MainActivity.dispatchMediaAction("prev"); }}
+                      @Override public void onSkipToNext() {{ MainActivity.dispatchMediaAction(MediaPlaybackService.this, "next"); }}
+                      @Override public void onSkipToPrevious() {{ MainActivity.dispatchMediaAction(MediaPlaybackService.this, "prev"); }}
                   }});
                   mediaSession.setActive(true);
                   PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
@@ -390,15 +390,15 @@ jobs:
                   if (intent != null && intent.getAction() != null) {{
                       String act = intent.getAction();
                       if (ACTION_PREV.equals(act)) {{
-                          MainActivity.dispatchMediaAction("prev");
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "prev");
                           return START_STICKY;
                       }} else if (ACTION_TOGGLE.equals(act)) {{
                           isPlaying = !isPlaying;
                           syncNow();
-                          MainActivity.dispatchMediaAction(isPlaying ? "play" : "pause");
+                          MainActivity.dispatchMediaAction(this, isPlaying ? "play" : "pause");
                           return START_STICKY;
                       }} else if (ACTION_NEXT.equals(act)) {{
-                          MainActivity.dispatchMediaAction("next");
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "next");
                           return START_STICKY;
                       }} else if (ACTION_UPDATE.equals(act)) {{
                           String t = intent.getStringExtra("title");
@@ -522,12 +522,17 @@ jobs:
 
           public class MainActivity extends BridgeActivity {{
               private static MainActivity instance;
+              public static volatile String pendingWidgetAction = null;
               private volatile boolean isAudioPlaying = false;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {{
                   super.onCreate(savedInstanceState);
                   instance = this;
+                  if (getIntent() != null) {{
+                      String wa = getIntent().getStringExtra("widget_action");
+                      if (wa != null && !wa.isEmpty()) pendingWidgetAction = wa;
+                  }}
                   if (Build.VERSION.SDK_INT >= 33) {{
                       if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {{
                           requestPermissions(new String[]{{Manifest.permission.POST_NOTIFICATIONS}}, 1001);
@@ -566,9 +571,38 @@ jobs:
                   }}
               }}
 
-              public static void dispatchMediaAction(final String action) {{
+              @Override
+              protected void onNewIntent(Intent intent) {{
+                  super.onNewIntent(intent);
+                  if (intent != null) {{
+                      String wa = intent.getStringExtra("widget_action");
+                      if (wa != null && !wa.isEmpty()) {{
+                          pendingWidgetAction = wa;
+                          dispatchMediaAction(this, wa);
+                      }}
+                  }}
+              }}
+
+              @Override
+              public void onDestroy() {{
+                  if (instance == this) instance = null;
+                  super.onDestroy();
+              }}
+
+              public static void dispatchMediaAction(android.content.Context ctx, final String action) {{
                   final MainActivity act = instance;
-                  if (act == null || act.bridge == null || act.bridge.getWebView() == null) return;
+                  if (act == null || act.bridge == null || act.bridge.getWebView() == null) {{
+                      pendingWidgetAction = action;
+                      if (ctx != null) {{
+                          try {{
+                              Intent launch = new Intent(ctx, MainActivity.class);
+                              launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                              launch.putExtra("widget_action", action);
+                              ctx.startActivity(launch);
+                          }} catch (Exception ignored) {{}}
+                      }}
+                      return;
+                  }}
                   act.runOnUiThread(() -> {{
                       WebView wv = act.bridge.getWebView();
                       wv.onResume();
@@ -591,6 +625,13 @@ jobs:
                       }} else {{
                           startService(svc);
                       }}
+                  }}
+
+                  @JavascriptInterface
+                  public String consumePendingAction() {{
+                      String act = pendingWidgetAction;
+                      pendingWidgetAction = null;
+                      return act != null ? act : "";
                   }}
 
                   @JavascriptInterface
