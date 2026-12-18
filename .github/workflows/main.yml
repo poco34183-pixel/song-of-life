@@ -358,6 +358,8 @@ jobs:
               private String currentTitle = "บทเพลงแห่งชีวิต";
               private String currentArtist = "วัดป่าสักง่า";
               private boolean isPlaying = false;
+              private long currentPositionMs = 0L;
+              private long currentDurationMs = 0L;
 
               @Override
               public void onCreate() {{
@@ -376,6 +378,11 @@ jobs:
                           MainActivity.dispatchMediaAction(MediaPlaybackService.this, "pause");
                       }}
                       @Override public void onSkipToNext() {{ MainActivity.dispatchMediaAction(MediaPlaybackService.this, "next"); }}
+                      @Override public void onSeekTo(long pos) {{
+                          currentPositionMs = Math.max(0L, pos);
+                          syncNow();
+                          MainActivity.dispatchMediaAction(MediaPlaybackService.this, "seek:" + currentPositionMs);
+                      }}
                       @Override public void onSkipToPrevious() {{ MainActivity.dispatchMediaAction(MediaPlaybackService.this, "prev"); }}
                   }});
                   mediaSession.setActive(true);
@@ -406,6 +413,13 @@ jobs:
                           if (t != null && !t.isEmpty()) currentTitle = t;
                           if (a != null && !a.isEmpty()) currentArtist = a;
                           isPlaying = intent.getBooleanExtra("playing", false);
+                          if (intent.hasExtra("positionMs")) {{
+                              currentPositionMs = Math.max(0L, intent.getLongExtra("positionMs", currentPositionMs));
+                          }}
+                          if (intent.hasExtra("durationMs")) {{
+                              long d = intent.getLongExtra("durationMs", currentDurationMs);
+                              if (d >= 0L) currentDurationMs = d;
+                          }}
                       }}
                   }}
                   syncNow();
@@ -432,17 +446,23 @@ jobs:
                       .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
                       .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
                       .putString(MediaMetadata.METADATA_KEY_ALBUM, "บทเพลงแห่งชีวิต");
+                  if (currentDurationMs > 0L) {{
+                      meta.putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
+                  }}
                   Bitmap art = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
                   if (art != null) meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
                   mediaSession.setMetadata(meta.build());
 
                   long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                       | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
-                      | PlaybackState.ACTION_SKIP_TO_PREVIOUS;
+                      | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
                   int state = isPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+                  float speed = isPlaying ? 1.0f : 0.0f;
+                  long pos = Math.max(0L, currentPositionMs);
+                  if (currentDurationMs > 0L && pos > currentDurationMs) pos = currentDurationMs;
                   mediaSession.setPlaybackState(new PlaybackState.Builder()
                       .setActions(actions)
-                      .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+                      .setState(state, pos, speed)
                       .build());
               }}
 
@@ -718,6 +738,23 @@ jobs:
                       svc.putExtra("title", title);
                       svc.putExtra("artist", artist);
                       svc.putExtra("playing", playing);
+                      if (Build.VERSION.SDK_INT >= 26) {{
+                          startForegroundService(svc);
+                      }} else {{
+                          startService(svc);
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public void updateStateWithPosition(String title, String artist, boolean playing, double positionMs, double durationMs) {{
+                      isAudioPlaying = playing;
+                      Intent svc = new Intent(MainActivity.this, MediaPlaybackService.class);
+                      svc.setAction(MediaPlaybackService.ACTION_UPDATE);
+                      svc.putExtra("title", title);
+                      svc.putExtra("artist", artist);
+                      svc.putExtra("playing", playing);
+                      svc.putExtra("positionMs", Math.max(0L, Math.round(positionMs)));
+                      svc.putExtra("durationMs", Math.max(0L, Math.round(durationMs)));
                       if (Build.VERSION.SDK_INT >= 26) {{
                           startForegroundService(svc);
                       }} else {{
