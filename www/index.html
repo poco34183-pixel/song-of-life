@@ -2235,22 +2235,46 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
+      width: 100%;
+      padding: 6px 10px;
       margin-bottom: 6px;
       border-radius: 9px;
-      background: rgba(251, 191, 36, 0.06);
-      border: 1px solid rgba(251, 191, 36, 0.2);
-      color: #fde68a;
-      font-size: 11.5px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      color: #fbbf24;
+      font-size: 12px;
+      font-weight: 600;
       line-height: 1.35;
       cursor: pointer;
+      overflow: hidden;
     }
-    .daily-quote-bar-text {
+    .daily-quote-viewport {
       flex: 1;
       min-width: 0;
-      white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: nowrap;
+      position: relative;
+    }
+    @keyframes quoteScrollLeftSeamless {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .daily-quote-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      animation: quoteScrollLeftSeamless 18s linear infinite;
+      will-change: transform;
+    }
+    .daily-quote-bar-text {
+      display: inline-block;
+      white-space: nowrap;
+      padding-right: 48px;
+      color: #fbbf24;
+      text-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+    }
+    .daily-quote-bar.paused .daily-quote-track {
+      animation-play-state: paused;
     }
     body.font-scale-lg .track-name { font-size: 17px !important; }
     body.font-scale-lg .track-num { font-size: 13.5px !important; }
@@ -2781,9 +2805,14 @@
       </div>
       <span id="trackCount">0 เพลง</span>
     </div>
-    <button type="button" id="dailyQuoteBar" class="daily-quote-bar" title="แตะเพื่ออ่านคติธรรมฉบับเต็ม">
+    <button type="button" id="dailyQuoteBar" class="daily-quote-bar" title="แตะเพื่อหยุดและอ่านคติธรรมฉบับเต็ม">
       <span style="color:#fbbf24;font-size:12px;flex-shrink:0;">❝</span>
-      <span id="dailyQuoteText" class="daily-quote-bar-text">ความสงบเริ่มต้นจากการวางใจให้เป็นกลาง</span>
+      <span class="daily-quote-viewport">
+        <span class="daily-quote-track">
+          <span id="dailyQuoteText" class="daily-quote-bar-text">ความสงบเริ่มต้นจากการวางใจให้เป็นกลาง &nbsp; •</span>
+          <span id="dailyQuoteTextDup" class="daily-quote-bar-text" aria-hidden="true">ความสงบเริ่มต้นจากการวางใจให้เป็นกลาง &nbsp; •</span>
+        </span>
+      </span>
       <span style="color:#fbbf24;font-size:12px;flex-shrink:0;">❞</span>
     </button>
     <div class="playlist-bg-wrap" id="playlistBgWrap">
@@ -3236,7 +3265,7 @@
     }
 
     modalOverlay.addEventListener("click", (e) => {
-      if (e.target === modalOverlay) closeModal();
+      if (e.target === modalOverlay) { closeModal(); if (typeof dailyQuoteBar !== "undefined" && dailyQuoteBar) dailyQuoteBar.classList.remove("paused"); }
     });
 
     addPlaylistBtn.addEventListener("click", () => {
@@ -4018,15 +4047,94 @@
         }
       }
 
-      const filtered = list.filter(({ track }) => track.name.toLowerCase().includes(q));
-      trackCountEl.textContent = q ? `พบ ${filtered.length} / ${list.length} เพลง` : `${list.length} เพลง`;
+      const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+      const qNorm = norm(q);
+      const qCompact = qNorm.replace(/\s+/g, "");
+      const matchText = (txt) => {
+        if (!qNorm) return true;
+        const n = norm(txt);
+        return n.includes(qNorm) || n.replace(/\s+/g, "").includes(qCompact);
+      };
 
-      if (filtered.length === 0) {
-        playlistEl.innerHTML = '<div class="playlist-empty">ยังไม่มีรายการเพลงในหมวดนี้</div>';
+      const filtered = list.filter(({ track }) => matchText(track.name) || matchText(track.album || ""));
+
+      // ค้นหาอัลบั้มธรรมะและไฟล์ธรรมะจากคลัง www/dhamma/
+      const matchedAlbums = [];
+      const matchedDhammaTracks = [];
+      if (qNorm) {
+        const cachedAlbums = typeof loadDhammaCache === "function" ? loadDhammaCache() : [];
+        const dIndex = typeof loadDhammaSearchIndex === "function" ? loadDhammaSearchIndex() : {};
+        const seenAlb = new Set();
+        cachedAlbums.forEach((alb) => {
+          if (alb && alb.name && matchText(alb.name) && !seenAlb.has(alb.name)) {
+            seenAlb.add(alb.name);
+            matchedAlbums.push(alb);
+          }
+        });
+        Object.keys(dIndex).forEach((albName) => {
+          if (matchText(albName) && !seenAlb.has(albName)) {
+            seenAlb.add(albName);
+            matchedAlbums.push({ name: albName });
+          }
+          const arr = Array.isArray(dIndex[albName]) ? dIndex[albName] : [];
+          arr.forEach((tr, idx) => {
+            if (tr && (matchText(tr.name) || matchText(albName)) && albName !== activeDhammaAlbumName) {
+              matchedDhammaTracks.push({ albumName: albName, tracks: arr, idx, track: tr });
+            }
+          });
+        });
+      }
+
+      const totalFound = filtered.length + matchedAlbums.length + matchedDhammaTracks.length;
+      trackCountEl.textContent = qNorm ? `พบ ${totalFound} รายการ` : `${list.length} เพลง`;
+
+      if (totalFound === 0) {
+        playlistEl.innerHTML = qNorm
+          ? `<div class="playlist-empty">ไม่พบ "${q}" ในบทเพลงและอัลบั้มธรรมะ</div>`
+          : '<div class="playlist-empty">ยังไม่มีรายการเพลงในหมวดนี้</div>';
         return;
       }
 
       playlistEl.innerHTML = "";
+      if (qNorm && matchedAlbums.length > 0) {
+        matchedAlbums.forEach((alb) => {
+          const albBtn = document.createElement("button");
+          albBtn.type = "button";
+          albBtn.style.cssText = "width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px;border-radius:10px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.48);color:#fbbf24;text-align:left;cursor:pointer;font-family:inherit;";
+          albBtn.innerHTML = `
+            <span style="font-size:15px;flex-shrink:0;">📁</span>
+            <span style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <span style="font-size:11.5px;color:#fde68a;flex-shrink:0;">เปิดอัลบั้ม ›</span>
+          `;
+          albBtn.querySelector("span:nth-child(2)").textContent = alb.name;
+          albBtn.addEventListener("click", () => {
+            if (typeof openDhammaAlbumTracks === "function") openDhammaAlbumTracks(alb);
+          });
+          playlistEl.appendChild(albBtn);
+        });
+      }
+      if (qNorm && matchedDhammaTracks.length > 0) {
+        matchedDhammaTracks.slice(0, 12).forEach((item) => {
+          const trBtn = document.createElement("button");
+          trBtn.type = "button";
+          trBtn.style.cssText = "width:100%;display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:4px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.3);color:#e2e8f0;text-align:left;cursor:pointer;font-family:inherit;";
+          trBtn.innerHTML = `
+            <span style="font-size:12px;color:#34d399;flex-shrink:0;">▶</span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;">
+              <span class="dt-name" style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+              <span class="dt-alb" style="font-size:11px;color:#fbbf24;"></span>
+            </span>
+          `;
+          trBtn.querySelector(".dt-name").textContent = item.track.name;
+          trBtn.querySelector(".dt-alb").textContent = "อัลบั้ม: " + item.albumName;
+          trBtn.addEventListener("click", () => {
+            if (typeof playDhammaAlbumTrack === "function") {
+              playDhammaAlbumTrack(item.albumName, item.tracks, item.idx);
+            }
+          });
+          playlistEl.appendChild(trBtn);
+        });
+      }
       if (selectedGroupFilter && selectedGroupFilter.type === activeView) {
         const backBtn = document.createElement("button");
         backBtn.type = "button";
@@ -4821,10 +4929,18 @@
       }
     });
 
-    searchInput.addEventListener("input", () => {
+    const handleSearchChange = () => {
       searchQuery = searchInput.value;
       clearSearchBtn.classList.toggle("show", searchQuery.length > 0);
       renderPlaylist();
+    };
+    searchInput.addEventListener("input", handleSearchChange);
+    searchInput.addEventListener("keyup", handleSearchChange);
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        handleSearchChange();
+        searchInput.blur();
+      }
     });
 
     clearSearchBtn.addEventListener("click", () => {
@@ -5242,13 +5358,18 @@
                   if (!aRes.ok) continue;
                   const aItems = await aRes.json();
                   if (!Array.isArray(aItems)) continue;
-                  aItems
+                  const dirTracks = aItems
                     .filter((f) => f && f.type === "file" && /\.mp3$/i.test(f.name || ""))
-                    .forEach((f) => pushUnique({
+                    .map((f, idx) => ({
+                      id: "dhamma_" + dir.name + "_" + idx + "_" + f.name,
                       name: f.name.replace(/\.mp3$/i, ""),
                       url: DHAMMA_PAGES_BASE + encodeURIComponent(dir.name) + "/" + encodeURIComponent(f.name),
-                      fallbackUrl: f.download_url || ""
+                      fallbackUrl: f.download_url || "",
+                      isBuiltIn: true,
+                      album: dir.name
                     }));
+                  dirTracks.forEach(pushUnique);
+                  saveDhammaSearchIndex(dir.name, dirTracks);
                 } catch (e) {}
               }
             }
@@ -5790,6 +5911,7 @@
 
       try {
         const albumTracks = await fetchDhammaAlbumTracks(album);
+        if (album && album.name && Array.isArray(albumTracks)) saveDhammaSearchIndex(album.name, albumTracks);
         const listEl = document.getElementById("mDhammaList");
         const countEl = document.getElementById("mDhammaCount");
         if (!listEl) return;
@@ -6179,9 +6301,12 @@
       return list[dayNum % list.length];
     }
 
+    const dailyQuoteTextDup = document.getElementById("dailyQuoteTextDup");
     function showDailyQuoteText(quote) {
       currentDailyQuote = quote || DEFAULT_DHAMMA_QUOTES[0];
-      if (dailyQuoteText) dailyQuoteText.textContent = currentDailyQuote;
+      const formatted = currentDailyQuote + "   •";
+      if (dailyQuoteText) dailyQuoteText.textContent = formatted;
+      if (dailyQuoteTextDup) dailyQuoteTextDup.textContent = formatted;
     }
 
     try {
@@ -6208,12 +6333,34 @@
 
     if (dailyQuoteBar) {
       dailyQuoteBar.addEventListener("click", () => {
+        dailyQuoteBar.classList.add("paused");
         modalTitle.textContent = "คติธรรมประจำวัน";
-        modalBody.innerHTML = `<div style="font-size:16px;line-height:1.75;color:#fde68a;text-align:center;padding:12px 6px;">❝ ${currentDailyQuote} ❞</div><div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:6px;">วัดป่าสักง่า ต.ศิลา อ.หล่มเก่า จ.เพชรบูรณ์</div>`;
+        modalBody.innerHTML = `<div style="font-size:16px;line-height:1.75;color:#fbbf24;text-shadow:0 0 8px rgba(251,191,36,0.35);text-align:center;padding:12px 6px;">❝ ${currentDailyQuote} ❞</div><div style="text-align:center;font-size:12px;color:#94a3b8;margin-top:6px;">วัดป่าสักง่า ต.ศิลา อ.หล่มเก่า จ.เพชรบูรณ์</div>`;
         modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-ok" id="mQuoteClose">สาธุ / ปิด</button>`;
         modalOverlay.classList.add("open");
-        document.getElementById("mQuoteClose").addEventListener("click", closeModal);
+        document.getElementById("mQuoteClose").addEventListener("click", () => {
+          closeModal();
+          dailyQuoteBar.classList.remove("paused");
+        });
       });
+    }
+
+    // ดัชนีค้นหาอัลบั้มธรรมะและไฟล์เสียงธรรมะทั้งหมด
+    const DHAMMA_SEARCH_INDEX_KEY = "sol_dhamma_index_v1";
+    function loadDhammaSearchIndex() {
+      try {
+        const raw = localStorage.getItem(DHAMMA_SEARCH_INDEX_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return obj && typeof obj === "object" ? obj : {};
+      } catch (e) { return {}; }
+    }
+    function saveDhammaSearchIndex(albumName, albumTracks) {
+      if (!albumName || !Array.isArray(albumTracks)) return;
+      try {
+        const map = loadDhammaSearchIndex();
+        map[albumName] = albumTracks;
+        localStorage.setItem(DHAMMA_SEARCH_INDEX_KEY, JSON.stringify(map));
+      } catch (e) {}
     }
   </script>
 </body>
