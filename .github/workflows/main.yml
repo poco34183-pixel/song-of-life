@@ -879,7 +879,7 @@ jobs:
                   if (thaiTts == null || rawText == null) return;
                   try {{
                       thaiTts.stop();
-                      String clean = rawText.replaceAll("\\*\\*", "").replaceAll("[\\u2022\\u25AA\\u25BA]", " ").trim();
+                      String clean = rawText.replace("**", "").replace("•", " ").replace("▪", " ").replace("►", " ").trim();
                       if (clean.isEmpty()) return;
                       int maxLen = 3000;
                       int offset = 0;
@@ -887,7 +887,7 @@ jobs:
                       while (offset < clean.length()) {{
                           int end = Math.min(clean.length(), offset + maxLen);
                           if (end < clean.length()) {{
-                              int nl = clean.lastIndexOf('\n', end);
+                              int nl = clean.lastIndexOf((char) 10, end);
                               int sp = clean.lastIndexOf(' ', end);
                               if (nl > offset + 200) end = nl;
                               else if (sp > offset + 200) end = sp;
