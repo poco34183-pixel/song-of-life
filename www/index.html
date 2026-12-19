@@ -2643,22 +2643,11 @@
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="side-drawer" id="sideDrawer" aria-label="เมนูหลัก">
     <div class="drawer-scroll">
-      <div style="display:flex;align-items:center;gap:6px;padding-right:10px;">
-        <button type="button" class="drawer-item" data-view="home" style="flex:1;min-width:0;">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-          </svg>
-          <span class="drawer-label">หน้าแรก</span>
-        </button>
-        <button type="button" id="drawerCloseCornerBtn" style="padding:3px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.12);color:#fbbf24;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.3;flex-shrink:0;">ปิด</button>
-      </div>
-
-      <button type="button" class="drawer-item" id="installPwaBtn" style="color:#ff3b3b;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#ff3b3b;">
-          <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
+      <button type="button" class="drawer-item" data-view="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
         </svg>
-        <span class="drawer-label" style="font-size:12.5px;white-space:nowrap;">สนับสนุน ดาวน์โหลดและแชร์</span>
-        <span class="drawer-update-dot" id="drawerUpdateDot" aria-hidden="true"></span>
+        <span class="drawer-label">หน้าแรก</span>
       </button>
 
       <button type="button" class="drawer-item active" data-view="mySongs">
@@ -2668,25 +2657,37 @@
         <span class="drawer-label">เพลงของฉัน</span>
       </button>
 
-      <button type="button" class="drawer-item drawer-sub" data-view="artists">
-        <span class="drawer-label">ศิลปิน</span>
-      </button>
+      <div style="display:flex;align-items:stretch;gap:4px;">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+          <button type="button" class="drawer-item drawer-sub" data-view="artists">
+            <span class="drawer-label">ศิลปิน</span>
+          </button>
 
-      <button type="button" class="drawer-item drawer-sub" data-view="albums">
-        <span class="drawer-label">อัลบั้ม</span>
-      </button>
+          <button type="button" class="drawer-item drawer-sub" data-view="albums">
+            <span class="drawer-label">อัลบั้ม</span>
+          </button>
 
-      <button type="button" class="drawer-item drawer-sub" data-view="tracks">
-        <span class="drawer-label">แทร็ก</span>
-      </button>
+          <button type="button" class="drawer-item drawer-sub" data-view="tracks">
+            <span class="drawer-label">แทร็ก</span>
+          </button>
 
-      <button type="button" class="drawer-item drawer-sub" data-view="genres">
-        <span class="drawer-label">ประเภท</span>
-      </button>
+          <button type="button" class="drawer-item drawer-sub" data-view="genres">
+            <span class="drawer-label">ประเภท</span>
+          </button>
 
-      <button type="button" class="drawer-item drawer-sub" data-view="folders">
-        <span class="drawer-label">โฟลเดอร์</span>
-      </button>
+          <button type="button" class="drawer-item drawer-sub" data-view="folders">
+            <span class="drawer-label">โฟลเดอร์</span>
+          </button>
+        </div>
+
+        <button type="button" id="installPwaBtn" style="position:relative;width:112px;margin:8px 12px 8px 4px;padding:10px 6px;border-radius:12px;border:1.5px solid #ff2b2b;background:rgba(255,43,43,0.08);box-shadow:none;color:#fbbf24;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;cursor:pointer;font-family:inherit;flex-shrink:0;">
+          <span class="drawer-update-dot" id="drawerUpdateDot" aria-hidden="true" style="position:absolute;top:7px;right:7px;margin-left:0;"></span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;flex-shrink:0;">
+            <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
+          </svg>
+          <span style="font-size:12.5px;font-weight:700;line-height:1.38;color:#fbbf24;text-shadow:none;-webkit-font-smoothing:antialiased;">สนับสนุน<br/>ดาวน์โหลด<br/>และแชร์</span>
+        </button>
+      </div>
 
       <button type="button" class="drawer-item" id="drawerEqBtn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -2758,6 +2759,9 @@
         </button>
       </div>
     </div>
+      <div style="display:flex;justify-content:flex-end;padding:10px 14px 8px;">
+        <button type="button" id="drawerCloseCornerBtn" style="padding:5px 16px;border-radius:8px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.14);color:#fbbf24;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.35;">ปิด</button>
+      </div>
     </div>
   </aside>
 
