@@ -736,11 +736,6 @@ jobs:
                   try {{ NewContentCheckService.clearBadge(this); }} catch (Exception ignored) {{}}
               }}
 
-              @Override
-              protected void onResume() {{
-                  super.onResume();
-                  try {{ NewContentCheckService.clearBadge(this); }} catch (Exception ignored) {{}}
-              }}
 
               private long lastOtaCheckMs = 0L;
               private static final String LIVE_INDEX_URL = "https://poco34183-pixel.github.io/song-of-life/www/index.html";
@@ -809,6 +804,7 @@ jobs:
               @Override
               public void onResume() {{
                   super.onResume();
+                  try {{ NewContentCheckService.clearBadge(this); }} catch (Exception ignored) {{}}
                   if (this.bridge != null && this.bridge.getWebView() != null) {{
                       this.bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
                   }}
