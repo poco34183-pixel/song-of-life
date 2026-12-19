@@ -2543,6 +2543,61 @@
       z-index: 20;
       animation: copyPopFloat 1.8s ease forwards;
     }
+    .refresh-btn-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+    .refresh-btn {
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fbbf24;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, box-shadow 0.25s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .refresh-btn.refresh-press {
+      transform: scale(0.92);
+      background: rgba(251, 191, 36, 0.28);
+      border-color: rgba(254, 240, 138, 0.92);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.72), 0 0 4px rgba(254, 240, 138, 0.85);
+    }
+    .refresh-btn:disabled {
+      opacity: 0.78;
+    }
+    @keyframes refreshPopFloat {
+      0% { opacity: 0; transform: translateY(4px) scale(0.92); }
+      14% { opacity: 1; transform: translateY(-2px) scale(1); }
+      82% { opacity: 1; transform: translateY(-6px) scale(1); }
+      100% { opacity: 0; transform: translateY(-12px) scale(0.96); }
+    }
+    .refresh-pop-badge {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 6px);
+      background: #0f172a;
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.78);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 10px rgba(251, 191, 36, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 25;
+      animation: refreshPopFloat 1.8s ease forwards;
+    }
+    .refresh-pop-badge.is-err {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.78);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 10px rgba(248, 113, 113, 0.3);
+    }
   </style>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sriracha&family=Itim&display=swap">
 </head>
@@ -7248,7 +7303,9 @@
       modalBody.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;">
           <span id="mArticlesStatus" style="font-size:12px;color:#34d399;flex:1;min-width:0;">กำลังซิงก์บทความ...</span>
-          <button type="button" id="mArticlesRefreshBtn" style="background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.4);color:#fbbf24;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;">↻ รีเฟรช</button>
+          <span class="refresh-btn-wrap" id="mArticlesRefreshWrap">
+            <button type="button" id="mArticlesRefreshBtn" class="refresh-btn">↻ รีเฟรช</button>
+          </span>
         </div>
         <div id="mArticlesList" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
       `;
@@ -7256,7 +7313,24 @@
       modalOverlay.classList.add("open");
       document.getElementById("mArticlesClose").addEventListener("click", closeModal);
       const refBtn = document.getElementById("mArticlesRefreshBtn");
-      if (refBtn) refBtn.addEventListener("click", () => { openDhammaArticlesModal(); });
+      const refWrap = document.getElementById("mArticlesRefreshWrap");
+      const showRefreshPopup = (text, isErr) => {
+        if (!refWrap) return;
+        const old = refWrap.querySelector(".refresh-pop-badge");
+        if (old) old.remove();
+        const badge = document.createElement("span");
+        badge.className = "refresh-pop-badge" + (isErr ? " is-err" : "");
+        badge.textContent = text;
+        refWrap.appendChild(badge);
+        badge.addEventListener("animationend", () => badge.remove(), { once: true });
+      };
+      const triggerRefreshFx = () => {
+        if (!refBtn) return;
+        refBtn.classList.remove("refresh-press");
+        void refBtn.offsetWidth;
+        refBtn.classList.add("refresh-press");
+        setTimeout(() => refBtn.classList.remove("refresh-press"), 260);
+      };
 
       let currentList = cached.slice();
 
@@ -7333,66 +7407,90 @@
         clearArticlesNewDot(cached.map((a) => a.name));
       }
 
-      if (!navigator.onLine) {
-        const statusEl = document.getElementById("mArticlesStatus");
-        if (cached.length === 0 && statusEl) {
-          statusEl.textContent = "โหมดออฟไลน์";
-          statusEl.style.color = "#fbbf24";
-          const listEl = document.getElementById("mArticlesList");
-          if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีบทความเก็บไว้ในเครื่อง กรุณาต่ออินเทอร์เน็ตเพื่อซิงก์ครั้งแรกครับ</div>`;
-        }
-        return;
-      }
-
-      try {
-        const res = await fetch(ARTICLES_API_URL + "?t=" + Date.now(), { cache: "no-store" });
-        const statusEl = document.getElementById("mArticlesStatus");
-        const listEl = document.getElementById("mArticlesList");
-        if (res.status === 404) {
-          if (statusEl) { statusEl.textContent = "ยังไม่มีโฟลเดอร์บทความ"; statusEl.style.color = "#fbbf24"; }
-          if (listEl) {
-            listEl.innerHTML = `
-              <div style="padding:14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;font-size:12.5px;line-height:1.6;">
-                สร้างโฟลเดอร์ <strong style="color:#fbbf24;">www/articles/</strong> บน GitHub แล้วอัปโหลดไฟล์ <strong>.txt</strong> บทความธรรมะไว้ด้านใน รายชื่อบทความจะมาแสดงที่นี่อัตโนมัติครับ
-              </div>
-            `;
+      let isSyncing = false;
+      const syncArticles = async (isManual) => {
+        if (isSyncing) return;
+        const latestCached = loadArticlesCache();
+        if (!navigator.onLine) {
+          const statusEl = document.getElementById("mArticlesStatus");
+          if (latestCached.length === 0 && statusEl) {
+            statusEl.textContent = "โหมดออฟไลน์";
+            statusEl.style.color = "#fbbf24";
+            const listEl = document.getElementById("mArticlesList");
+            if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีบทความเก็บไว้ในเครื่อง กรุณาต่ออินเทอร์เน็ตเพื่อซิงก์ครั้งแรกครับ</div>`;
           }
+          if (isManual) showRefreshPopup("ออฟไลน์อยู่", true);
           return;
         }
-        if (!res.ok) throw new Error("api_err");
-        const items = await res.json();
-        if (!Array.isArray(items)) throw new Error("bad_json");
 
-        const list = items
-          .filter((f) => f && f.type === "file" && /\.(txt|md)$/i.test(f.name || ""))
-          .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
-          .map((f) => ({
-            name: f.name,
-            title: f.name.replace(/\.(txt|md)$/i, ""),
-            url: ARTICLES_PAGES_BASE + encodeURIComponent(f.name),
-            fallbackUrl: f.download_url || ""
-          }));
+        isSyncing = true;
+        if (refBtn && isManual) refBtn.disabled = true;
+        try {
+          const res = await fetch(ARTICLES_API_URL + "?t=" + Date.now(), { cache: "no-store" });
+          const statusEl = document.getElementById("mArticlesStatus");
+          const listEl = document.getElementById("mArticlesList");
+          if (res.status === 404) {
+            if (statusEl) { statusEl.textContent = "ยังไม่มีโฟลเดอร์บทความ"; statusEl.style.color = "#fbbf24"; }
+            if (listEl) {
+              listEl.innerHTML = `
+                <div style="padding:14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;font-size:12.5px;line-height:1.6;">
+                  สร้างโฟลเดอร์ <strong style="color:#fbbf24;">www/articles/</strong> บน GitHub แล้วอัปโหลดไฟล์ <strong>.txt</strong> บทความธรรมะไว้ด้านใน รายชื่อบทความจะมาแสดงที่นี่อัตโนมัติครับ
+                </div>
+              `;
+            }
+            if (isManual) showRefreshPopup("✓ รีเฟรชแล้ว", false);
+            return;
+          }
+          if (!res.ok) throw new Error("HTTP_" + res.status);
+          const items = await res.json();
+          if (!Array.isArray(items)) throw new Error("bad_json");
 
-        if (list.length === 0) {
-          if (statusEl) { statusEl.textContent = "ยังไม่มีบทความ"; statusEl.style.color = "#fbbf24"; }
-          if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีไฟล์ .txt ใน www/articles/</div>`;
-          return;
+          const list = items
+            .filter((f) => f && f.type === "file" && /\.(txt|md)$/i.test(f.name || ""))
+            .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
+            .map((f) => ({
+              name: f.name,
+              title: f.name.replace(/\.(txt|md)$/i, ""),
+              url: ARTICLES_PAGES_BASE + encodeURIComponent(f.name),
+              fallbackUrl: f.download_url || ""
+            }));
+
+          if (list.length === 0) {
+            if (statusEl) { statusEl.textContent = "ยังไม่มีบทความ"; statusEl.style.color = "#fbbf24"; }
+            if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีไฟล์ .txt ใน www/articles/</div>`;
+            if (isManual) showRefreshPopup("✓ รีเฟรชแล้ว", false);
+            return;
+          }
+          saveArticlesCache(list);
+          window.__latestArticleNames = list.map((a) => a.name);
+          clearArticlesNewDot(window.__latestArticleNames);
+          renderList(list);
+          if (isManual) showRefreshPopup("✓ รีเฟรชแล้ว", false);
+        } catch (e) {
+          const statusEl = document.getElementById("mArticlesStatus");
+          if (statusEl) {
+            const isRateLimit = e && String(e.message || "").indexOf("HTTP_403") !== -1;
+            const codeTxt = e && e.message && String(e.message).startsWith("HTTP_") ? ` (${e.message.replace("HTTP_", "")})` : "";
+            statusEl.textContent = isRateLimit
+              ? "ติดลิมิต GitHub ชั่วคราว (403) • ลองสลับ Wi-Fi/รีเฟรช"
+              : (latestCached.length > 0 ? `แสดงออฟไลน์${codeTxt}` : `โหลดไม่สำเร็จ${codeTxt}`);
+            statusEl.style.color = latestCached.length > 0 ? "#fbbf24" : "#fca5a5";
+          }
+          if (isManual) showRefreshPopup("รีเฟรชไม่สำเร็จ", true);
+        } finally {
+          isSyncing = false;
+          if (refBtn) refBtn.disabled = false;
         }
-        saveArticlesCache(list);
-        window.__latestArticleNames = list.map((a) => a.name);
-        clearArticlesNewDot(window.__latestArticleNames);
-        renderList(list);
-      } catch (e) {
-        const statusEl = document.getElementById("mArticlesStatus");
-        if (statusEl) {
-          const isRateLimit = e && String(e.message || "").indexOf("HTTP_403") !== -1;
-          const codeTxt = e && e.message && String(e.message).startsWith("HTTP_") ? ` (${e.message.replace("HTTP_", "")})` : "";
-          statusEl.textContent = isRateLimit
-            ? "ติดลิมิต GitHub ชั่วคราว (403) • ลองสลับ Wi-Fi/รีเฟรช"
-            : (cached.length > 0 ? `แสดงออฟไลน์${codeTxt}` : `โหลดไม่สำเร็จ${codeTxt}`);
-          statusEl.style.color = cached.length > 0 ? "#fbbf24" : "#fca5a5";
-        }
+      };
+
+      if (refBtn) {
+        refBtn.addEventListener("click", () => {
+          triggerRefreshFx();
+          syncArticles(true);
+        });
       }
+
+      await syncArticles(false);
     }
 
     if (dhammaArticlesBtn) {
