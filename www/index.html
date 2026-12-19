@@ -1244,7 +1244,7 @@
     .drawer-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 8px 0 6px;
+      padding: max(38px, calc(env(safe-area-inset-top, 0px) + 10px)) 0 6px;
     }
 
     .drawer-item {
@@ -1252,7 +1252,7 @@
       align-items: center;
       gap: 12px;
       width: 100%;
-      padding: 8.5px 16px;
+      padding: 8px 16px;
       background: none;
       border: none;
       border-left: 4px solid transparent;
@@ -1276,7 +1276,7 @@
     }
 
     .drawer-item.drawer-sub {
-      padding: 6px 16px 6px 46px;
+      padding: 5.5px 16px 5.5px 46px;
       font-size: 12.5px;
       color: #d4d4d8;
       gap: 8px;
