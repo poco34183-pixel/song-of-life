@@ -72,6 +72,56 @@ jobs:
             }
           '
 
+      - name: Generate catalog.json (zero rate-limit index)
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - << 'EOF'
+          import json, os, datetime
+
+          def list_files(folder, exts):
+            if not os.path.isdir(folder):
+              return []
+            out = [f for f in os.listdir(folder)
+                   if os.path.isfile(os.path.join(folder, f)) and f.lower().endswith(exts)]
+            out.sort()
+            return out
+
+          run_num = int(os.environ.get("RUN_NUMBER", "1") or "1")
+          songs = list_files("www/songs", (".mp3",))
+          dhamma_root = list_files("www/dhamma", (".mp3",))
+          dhamma_albums = []
+          if os.path.isdir("www/dhamma"):
+            for entry in sorted(os.listdir("www/dhamma")):
+              sub = os.path.join("www/dhamma", entry)
+              if os.path.isdir(sub):
+                mp3s = list_files(sub, (".mp3",))
+                if mp3s:
+                  dhamma_albums.append({"name": entry, "files": mp3s})
+          articles = list_files("www/articles", (".txt", ".md"))
+
+          catalog = {
+            "updatedAt": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "versionCode": run_num,
+            "versionName": f"1.0.{run_num}",
+            "songs": songs,
+            "dhammaRoot": dhamma_root,
+            "dhammaAlbums": dhamma_albums,
+            "articles": articles,
+          }
+          os.makedirs("www", exist_ok=True)
+          with open("www/catalog.json", "w", encoding="utf-8") as f:
+            json.dump(catalog, f, ensure_ascii=False, indent=2)
+          print(f"Generated www/catalog.json: songs={len(songs)}, albums={len(dhamma_albums)}, articles={len(articles)}")
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add www/catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update catalog.json [skip ci]"
+            git push || echo "Skip push if branch protected"
+          fi
+
       - name: Install Capacitor and add Android (offline-first, exclude heavy MP3s from APK)
         run: |
           rm -rf www/songs www/dhamma
