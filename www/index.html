@@ -612,12 +612,12 @@
       width: auto;
       max-width: 100%;
       object-fit: contain;
-      transform: scale(1.22);
+      transform: scale(1.22) translateY(0px);
       transform-origin: center 48%;
-      opacity: 0.56;
+      opacity: 0.58;
       mix-blend-mode: lighten;
-      transition: opacity 0.6s ease, filter 0.6s ease, transform 0.8s ease;
-      filter: none;
+      filter: contrast(1.12);
+      will-change: opacity, transform;
     }
 
     .buddha-tap-halo {
@@ -626,45 +626,67 @@
       top: 50%;
       width: 240px;
       height: 360px;
-      transform: translate(-50%, -50%) scale(0.42);
+      transform: translate(-50%, -50%) scale(0.86);
       border-radius: 50%;
       pointer-events: none;
       opacity: 0;
       z-index: 0;
       background: radial-gradient(
-        ellipse 52% 62% at 50% 48%,
-        rgba(255, 251, 190, 0.92) 0%,
-        rgba(254, 240, 138, 0.78) 26%,
-        rgba(250, 204, 21, 0.52) 50%,
-        rgba(245, 158, 11, 0.20) 72%,
+        ellipse 50% 60% at 50% 48%,
+        rgba(255, 251, 190, 0) 0%,
+        rgba(255, 251, 190, 0) 40%,
+        rgba(250, 204, 21, 0.22) 56%,
+        rgba(245, 158, 11, 0.14) 70%,
         rgba(245, 158, 11, 0) 100%
       );
       will-change: transform, opacity;
     }
 
     .buddha-tap-halo.radiate {
-      animation: buddhaGoldRadiate 2.2s cubic-bezier(0.16, 0.84, 0.3, 1) forwards;
+      animation: buddhaGoldRadiate 10s ease-in-out forwards;
     }
 
     @keyframes buddhaGoldRadiate {
       0% {
         opacity: 0;
-        transform: translate(-50%, -50%) scale(0.38);
+        transform: translate(-50%, -50%) scale(0.84);
       }
       18% {
-        opacity: 0.95;
-        transform: translate(-50%, -50%) scale(0.72);
+        opacity: 0.82;
+        transform: translate(-50%, -50%) scale(0.96);
+      }
+      60% {
+        opacity: 0.72;
+        transform: translate(-50%, -50%) scale(1.16);
       }
       100% {
         opacity: 0;
-        transform: translate(-50%, -50%) scale(1.65);
+        transform: translate(-50%, -50%) scale(1.30);
       }
     }
 
     .playlist-bg-wrap.aura-active .buddha-bg-img {
-      opacity: 0.98;
-      transform: scale(1.23);
-      filter: brightness(1.48) saturate(1.25) drop-shadow(0 0 12px rgba(254, 240, 138, 0.95)) drop-shadow(0 0 26px rgba(250, 204, 21, 0.78));
+      filter: contrast(1.2) brightness(1.08);
+      animation: buddhaGentleGlide 10s ease-in-out forwards;
+    }
+
+    @keyframes buddhaGentleGlide {
+      0% {
+        opacity: 0.58;
+        transform: scale(1.16) translateY(14px);
+      }
+      22% {
+        opacity: 0.94;
+        transform: scale(1.22) translateY(4px);
+      }
+      75% {
+        opacity: 0.92;
+        transform: scale(1.25) translateY(-4px);
+      }
+      100% {
+        opacity: 0.58;
+        transform: scale(1.22) translateY(0px);
+      }
     }
 
     .playlist {
@@ -1222,20 +1244,20 @@
     .drawer-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 18px 0 12px;
+      padding: 8px 0 6px;
     }
 
     .drawer-item {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
       width: 100%;
-      padding: 13px 20px;
+      padding: 8.5px 16px;
       background: none;
       border: none;
       border-left: 4px solid transparent;
       color: #e4e4e7;
-      font-size: 15px;
+      font-size: 13.5px;
       font-weight: 500;
       text-align: left;
       cursor: pointer;
@@ -1254,10 +1276,10 @@
     }
 
     .drawer-item.drawer-sub {
-      padding: 9px 20px 9px 56px;
-      font-size: 14px;
+      padding: 6px 16px 6px 46px;
+      font-size: 12.5px;
       color: #d4d4d8;
-      gap: 10px;
+      gap: 8px;
     }
 
     .drawer-item.drawer-sub.active {
@@ -2486,7 +2508,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;">
           <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
         </svg>
-        <span class="drawer-label">สนับสนุน ดาวน์โหลดและแชร์</span>
+        <span class="drawer-label" style="font-size:12.5px;white-space:nowrap;">สนับสนุน ดาวน์โหลดและแชร์</span>
       </button>
 
       <button type="button" class="drawer-item active" data-view="mySongs">
@@ -6589,11 +6611,13 @@
         void buddhaTapHalo.offsetWidth;
         buddhaTapHalo.classList.add("radiate");
       }
+      playlistBgWrap.classList.remove("aura-active");
+      void playlistBgWrap.offsetWidth;
       playlistBgWrap.classList.add("aura-active");
       clearTimeout(buddhaAuraTimer);
       buddhaAuraTimer = setTimeout(() => {
         playlistBgWrap.classList.remove("aura-active");
-      }, 2200);
+      }, 10000);
     }
     if (playlistBgWrap) {
       playlistBgWrap.addEventListener("touchstart", triggerBuddhaAura, { passive: true });
