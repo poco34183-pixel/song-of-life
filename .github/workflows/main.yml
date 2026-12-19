@@ -65,10 +65,10 @@ jobs:
               );
               html = html.replace(
                 /const APP_VERSION_NAME = "[^"]*";/,
-                `const APP_VERSION_NAME = "1.0.0";`
+                `const APP_VERSION_NAME = "1.0.${runNum}";`
               );
               fs.writeFileSync("www/index.html", html, "utf8");
-              console.log("Stamped APP_VERSION_CODE=" + runNum + ", APP_VERSION_NAME=1.0.0");
+              console.log("Stamped APP_VERSION_CODE=" + runNum + ", APP_VERSION_NAME=1.0." + runNum);
             }
           '
 
@@ -1011,6 +1011,26 @@ jobs:
                   }}
 
                   @JavascriptInterface
+                  public int getAppVersionCode() {{
+                      try {{
+                          android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                          return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+                      }} catch (Exception e) {{
+                          return 0;
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public String getAppVersionName() {{
+                      try {{
+                          android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                          return pi.versionName != null ? pi.versionName : "1.0.0";
+                      }} catch (Exception e) {{
+                          return "1.0.0";
+                      }}
+                  }}
+
+                  @JavascriptInterface
                   public void share(String text) {{
                       MainActivity.this.runOnUiThread(() -> {{
                           Intent sendIntent = new Intent(Intent.ACTION_SEND);
@@ -1438,7 +1458,7 @@ jobs:
 
           run_num = os.environ.get("RUN_NUMBER", "1")
           g = re.sub(r"versionCode\s+\d+", f"versionCode {run_num}", g, count=1)
-          g = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0"', g, count=1)
+          g = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{run_num}"', g, count=1)
 
           signing_block = """
               signingConfigs {
@@ -1462,7 +1482,7 @@ jobs:
 
           with open(gradle_path, "w", encoding="utf-8") as f:
             f.write(g)
-          print(f"Release signing configured with versionCode={run_num}")
+          print(f"Release signing configured with versionCode={run_num}, versionName=1.0.{run_num}")
           EOF
 
       - name: Build Signed Release APK
@@ -1485,5 +1505,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: v1.0.0
+          name: v1.0.${{ github.run_number }}
           files: android/app/build/outputs/apk/release/app-release.apk
