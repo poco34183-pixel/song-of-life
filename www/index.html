@@ -5926,14 +5926,33 @@
           row.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);";
 
           if (isSaved) {
+            const tIdx = tracks.indexOf(t);
+            const isCur = tIdx >= 0 && tIdx === currentIndex;
+            const isPlayingThis = isCur && audio && !audio.paused;
+            row.style.borderColor = isCur ? "rgba(251,191,36,0.45)" : "rgba(255,255,255,0.07)";
             row.innerHTML = `
-              <span style="color:#34d399;font-size:13px;flex-shrink:0;">✓</span>
-              <span style="flex:1;min-width:0;font-size:13px;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-              <span style="font-size:11px;color:#34d399;flex-shrink:0;">บันทึกแล้ว</span>
+              <button type="button" class="off-play-btn" style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;margin:0;text-align:left;cursor:pointer;font-family:inherit;" title="แตะเพื่อเล่นเพลงนี้">
+                <span class="mini-cd-icon${isPlayingThis ? " playing" : ""}" style="width:19px;height:19px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#0b0d14 0%,#1f2937 32%,#fbbf24 44%,#111827 56%,#d97706 78%,#0b0d14 100%);box-shadow:0 0 ${isPlayingThis ? "10px" : "6px"} rgba(251,191,36,${isPlayingThis ? "0.85" : "0.5"});border:1px solid rgba(251,191,36,0.72);display:inline-flex;align-items:center;justify-content:center;" aria-hidden="true">
+                  <span style="width:5px;height:5px;border-radius:50%;background:#090b10;border:1px solid #fbbf24;display:block;"></span>
+                </span>
+                <span class="off-track-name" style="flex:1;min-width:0;font-size:13px;font-weight:${isCur ? "700" : "500"};color:${isCur ? "#fde68a" : "#e2e8f0"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+              </button>
+              <span style="font-size:11px;color:#34d399;flex-shrink:0;">${isPlayingThis ? "กำลังเล่น" : "บันทึกแล้ว"}</span>
               <button type="button" data-del-url="${idx}" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;font-family:inherit;flex-shrink:0;">ลบ</button>
             `;
-            row.querySelector("span:nth-child(2)").textContent = t.name;
-            row.querySelector("button").addEventListener("click", async () => {
+            row.querySelector(".off-track-name").textContent = t.name;
+            row.querySelector(".off-play-btn").addEventListener("click", () => {
+              if (tIdx >= 0) {
+                if (tIdx === currentIndex && audio && audio.src) {
+                  if (audio.paused) { audio.play().then(() => { updatePlayState(true); renderList(); }).catch(() => {}); }
+                  else { audio.pause(); updatePlayState(false); renderList(); }
+                } else {
+                  loadAndPlay(tIdx);
+                  setTimeout(renderList, 80);
+                }
+              }
+            });
+            row.querySelector("button[data-del-url]").addEventListener("click", async () => {
               try {
                 const cache = await caches.open(OFFLINE_AUDIO_CACHE);
                 await cache.delete(t.url);
