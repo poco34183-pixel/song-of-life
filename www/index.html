@@ -5973,19 +5973,28 @@
         <div id="offlinePickList" style="max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;"></div>
       `;
       modalActions.innerHTML = `
-        <button type="button" class="modal-btn modal-btn-cancel" id="mOffCancel">ปิด</button>
-        <button type="button" class="modal-btn modal-btn-ok" id="mOffStart" disabled style="opacity:0.55;">โหลดที่เลือก (0)</button>
+        <button type="button" class="modal-btn modal-btn-cancel" id="mOffCancel" style="display:none;">ปิด</button>
+        <button type="button" class="modal-btn modal-btn-ok" id="mOffStart">ปิด</button>
       `;
 
       const listEl = document.getElementById("offlinePickList");
+      const cancelBtn = document.getElementById("mOffCancel");
       const startBtn = document.getElementById("mOffStart");
       const toggleAllBtn = document.getElementById("mOffToggleAll");
 
       const updateCount = () => {
         const checked = listEl.querySelectorAll("input.off-chk:checked").length;
-        startBtn.textContent = `โหลดที่เลือก (${checked})`;
-        startBtn.disabled = checked === 0;
-        startBtn.style.opacity = checked === 0 ? "0.55" : "1";
+        if (checked === 0) {
+          cancelBtn.style.display = "none";
+          startBtn.textContent = "ปิด";
+          startBtn.disabled = false;
+          startBtn.style.opacity = "1";
+        } else {
+          cancelBtn.style.display = "";
+          startBtn.textContent = `โหลดที่เลือก (${checked})`;
+          startBtn.disabled = false;
+          startBtn.style.opacity = "1";
+        }
       };
 
       const renderList = () => {
@@ -6068,6 +6077,10 @@
         const picked = Array.from(listEl.querySelectorAll("input.off-chk:checked"))
           .map((c) => remoteTracks[parseInt(c.dataset.idx, 10)])
           .filter(Boolean);
+        if (picked.length === 0) {
+          closeModal();
+          return;
+        }
         startSelectiveOfflineDownload(picked);
       });
 
