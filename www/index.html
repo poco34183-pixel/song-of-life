@@ -2593,6 +2593,43 @@
       z-index: 25;
       animation: refreshPopFloat 1.8s ease forwards;
     }
+    .menu-trigger {
+      position: relative;
+    }
+    .menu-update-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff2d2d;
+      border: 1.5px solid #09090b;
+      box-shadow: 0 0 8px rgba(255, 45, 45, 0.95);
+      display: none;
+      pointer-events: none;
+      animation: updDotPulse 1.6s ease-in-out infinite;
+    }
+    .menu-update-dot.show {
+      display: block;
+    }
+    .drawer-update-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ff2d2d;
+      box-shadow: 0 0 7px rgba(255, 45, 45, 0.9);
+      margin-left: auto;
+      flex-shrink: 0;
+      display: none;
+    }
+    .drawer-update-dot.show {
+      display: inline-block;
+    }
+    @keyframes updDotPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 6px rgba(255, 45, 45, 0.85); }
+      50% { transform: scale(1.22); box-shadow: 0 0 12px rgba(255, 59, 59, 1); }
+    }
     .refresh-pop-badge.is-err {
       color: #fca5a5;
       border-color: rgba(248, 113, 113, 0.78);
@@ -2621,6 +2658,7 @@
           <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
         </svg>
         <span class="drawer-label" style="font-size:12.5px;white-space:nowrap;">สนับสนุน ดาวน์โหลดและแชร์</span>
+        <span class="drawer-update-dot" id="drawerUpdateDot" aria-hidden="true"></span>
       </button>
 
       <button type="button" class="drawer-item active" data-view="mySongs">
@@ -3053,6 +3091,7 @@
           <line x1="3" y1="12" x2="21" y2="12"/>
           <line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
+        <span class="menu-update-dot" id="menuUpdateDot" aria-hidden="true"></span>
       </button>
 
       <div class="header">
@@ -3468,7 +3507,14 @@
       drawerCloseCornerBtn.addEventListener("click", closeDrawer);
     }
 
-    menuBtn.addEventListener("click", openDrawer);
+    menuBtn.addEventListener("click", () => {
+      if (window.__pendingApkUpdate && !window.__updateModalShownThisTap) {
+        window.__updateModalShownThisTap = true;
+        openDownloadShareModal(true);
+        return;
+      }
+      openDrawer();
+    });
     drawerBackdrop.addEventListener("click", closeDrawer);
 
     let touchStartX = 0;
@@ -6252,7 +6298,16 @@
     function openDownloadShareModal() {
       closeDrawer();
       modalTitle.textContent = "สนับสนุน ดาวน์โหลดและแชร์";
+      const upd = window.__pendingApkUpdate || null;
+      const updBannerHtml = upd ? `
+        <div style="margin-bottom:10px;padding:10px 11px;border-radius:11px;background:rgba(239,68,68,0.16);border:1px solid rgba(255,59,59,0.75);text-align:center;box-shadow:0 0 12px rgba(239,68,68,0.22);">
+          <div style="font-size:14px;font-weight:800;color:#fca5a5;margin-bottom:2px;">🔴 อัปเดตเวอร์ชันใหม่เดี๋ยวนี้</div>
+          <div style="font-size:12px;color:#fde68a;margin-bottom:6px;">พบเวอร์ชันใหม่ <strong>${upd.remoteName}</strong> (เครื่องนี้ใช้ v${upd.localName})</div>
+          <div style="font-size:11.5px;color:#e2e8f0;">กดปุ่มดาวน์โหลดด้านล่างแล้วติดตั้งทับของเดิมได้เลย ข้อมูลเดิมอยู่ครบครับ</div>
+        </div>
+      ` : "";
       modalBody.innerHTML = `
+        ${updBannerHtml}
         <div style="font-size:12.5px;color:#e2e8f0;line-height:1.45;margin-bottom:10px;">
           แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่ หรือเพื่อแชร์ให้กับผู้คนที่สนใจ
         </div>
@@ -7499,10 +7554,19 @@
 
     // ตรวจสอบแอปเวอร์ชันใหม่ (APK) จาก GitHub Releases ล่าสุด
     const LATEST_RELEASE_API = "https://api.github.com/repos/poco34183-pixel/song-of-life/releases/latest";
+    window.__pendingApkUpdate = null;
+    window.__updateModalShownThisTap = false;
+
+    function updateMenuRedDots(show) {
+      const mDot = document.getElementById("menuUpdateDot");
+      const dDot = document.getElementById("drawerUpdateDot");
+      if (mDot) mDot.classList.toggle("show", Boolean(show));
+      if (dDot) dDot.classList.toggle("show", Boolean(show));
+    }
+
     async function checkForApkUpdate() {
       try {
         if (!navigator.onLine) return;
-        if (sessionStorage.getItem("sol_update_dismissed") === "1") return;
         const localCode = (window.AndroidMedia && typeof window.AndroidMedia.getAppVersionCode === "function")
           ? Number(window.AndroidMedia.getAppVersionCode() || 0)
           : Number(typeof APP_VERSION_CODE !== "undefined" ? APP_VERSION_CODE : 0);
@@ -7515,46 +7579,24 @@
         const m = tag.match(/(\d+)/);
         if (!m) return;
         const remoteCode = parseInt(m[1], 10);
-        if (!remoteCode || remoteCode <= localCode) return;
+        if (!remoteCode || remoteCode <= localCode) {
+          window.__pendingApkUpdate = null;
+          updateMenuRedDots(false);
+          return;
+        }
 
         const localName = (window.AndroidMedia && typeof window.AndroidMedia.getAppVersionName === "function")
           ? (window.AndroidMedia.getAppVersionName() || APP_VERSION_NAME)
           : APP_VERSION_NAME;
         const remoteName = String((data && data.name) || ("v1.0." + remoteCode)).trim();
 
-        // อย่าเปิดซ้อนหากมีหน้าต่างอื่นเปิดอยู่
-        if (modalOverlay && modalOverlay.classList.contains("open")) return;
-
-        modalTitle.textContent = "มีแอปเวอร์ชันใหม่";
-        modalBody.innerHTML = `
-          <div style="font-size:13.5px;line-height:1.65;color:#e2e8f0;text-align:center;padding:4px 2px;">
-            พบเวอร์ชันใหม่ <strong style="color:#fde68a;">${remoteName}</strong><br/>
-            <span style="font-size:12px;color:#94a3b8;">(เครื่องนี้ใช้งาน v${localName})</span><br/><br/>
-            แตะปุ่มด้านล่างเพื่อดาวน์โหลดแล้วกด <strong>ติดตั้งทับของเดิมได้เลย</strong> ข้อมูลเดิมอยู่ครบครับ
-          </div>
-        `;
-        modalActions.innerHTML = `
-          <button type="button" class="modal-btn modal-btn-cancel" id="mUpdLater">ไว้ทีหลัง</button>
-          <button type="button" class="modal-btn" id="mUpdNow" style="background:rgba(251,191,36,0.22);border:1px solid rgba(251,191,36,0.65);color:#fde68a;font-weight:700;">↓ อัปเดตเลย</button>
-        `;
-        modalOverlay.classList.add("open");
-        const laterBtn = document.getElementById("mUpdLater");
-        if (laterBtn) laterBtn.addEventListener("click", () => {
-          try { sessionStorage.setItem("sol_update_dismissed", "1"); } catch (e) {}
-          closeModal();
-        });
-        const nowBtn = document.getElementById("mUpdNow");
-        if (nowBtn) nowBtn.addEventListener("click", () => {
-          try { sessionStorage.setItem("sol_update_dismissed", "1"); } catch (e) {}
-          closeModal();
-          const url = typeof APP_DOWNLOAD_URL !== "undefined"
-            ? APP_DOWNLOAD_URL
-            : "https://poco34183-pixel.github.io/song-of-life/go.html?openExternalBrowser=1";
-          window.open(url, "_blank", "noopener,noreferrer");
-        });
+        window.__pendingApkUpdate = { localCode, localName, remoteCode, remoteName };
+        // แสดงจุดสีแดงค้างไว้ที่ปุ่ม 3 ขีดมุมซ้ายบนและเมนูสนับสนุน/ดาวน์โหลด จนกว่าจะอัปเดตจริง
+        updateMenuRedDots(true);
       } catch (e) {}
     }
-    setTimeout(checkForApkUpdate, 4200);
+    setTimeout(checkForApkUpdate, 3200);
+    window.addEventListener("online", () => { checkForApkUpdate(); });
   
     // ป้องกันการเลือก/คัดลอกตัวหนังสือทั่วแอป ยกเว้น #mArticleBodyText และช่องกรอกข้อความ
     (function () {
