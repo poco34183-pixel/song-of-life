@@ -2482,6 +2482,13 @@
         <button type="button" id="drawerCloseCornerBtn" style="padding:3px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.12);color:#fbbf24;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.3;flex-shrink:0;">ปิด</button>
       </div>
 
+      <button type="button" class="drawer-item" id="installPwaBtn" style="color:#fbbf24;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;">
+          <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
+        </svg>
+        <span class="drawer-label">สนับสนุน ดาวน์โหลดและแชร์</span>
+      </button>
+
       <button type="button" class="drawer-item active" data-view="mySongs">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z"/>
@@ -2542,13 +2549,6 @@
       <button type="button" class="drawer-item" id="fontSizeToggleBtn" style="color:#fde68a;">
         <span style="width:20px;text-align:center;font-weight:800;font-size:15px;color:#fbbf24;">ก</span>
         <span class="drawer-label" id="fontSizeToggleLabel" style="font-size:13.5px;white-space:nowrap;">ขนาดตัวหนังสือ: ปกติ</span>
-      </button>
-
-      <button type="button" class="drawer-item" id="installPwaBtn" style="color:#fbbf24;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;">
-          <path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/>
-        </svg>
-        <span class="drawer-label">ดาวน์โหลดและแชร์</span>
       </button>
 
 
@@ -6104,7 +6104,7 @@
 
     function openDownloadShareModal() {
       closeDrawer();
-      modalTitle.textContent = "ดาวน์โหลดและแชร์";
+      modalTitle.textContent = "สนับสนุน ดาวน์โหลดและแชร์";
       modalBody.innerHTML = `
         <div style="font-size:12.5px;color:#e2e8f0;line-height:1.45;margin-bottom:10px;">
           แอปบทเพลงแห่งชีวิต ดาวน์โหลดได้ที่นี่ หรือเพื่อแชร์ให้กับผู้คนที่สนใจ
