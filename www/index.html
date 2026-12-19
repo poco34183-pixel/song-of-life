@@ -2391,15 +2391,20 @@
       display: inline-flex;
       align-items: center;
       white-space: nowrap;
-      animation: quoteScrollLeftSeamless 18s linear infinite;
+      animation: quoteScrollLeftSeamless 36s linear infinite;
       will-change: transform;
     }
     .daily-quote-bar-text {
       display: inline-block;
       white-space: nowrap;
       padding-right: 48px;
-      color: #fbbf24;
-      text-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+      font-family: "Sriracha", "Itim", "Noto Sans Thai", sans-serif;
+      font-size: 14.5px;
+      font-weight: 400;
+      letter-spacing: 0.25px;
+      color: #ff3b3b;
+      text-shadow: none;
+      -webkit-font-smoothing: antialiased;
     }
     .daily-quote-bar.paused .daily-quote-track {
       animation-play-state: paused;
@@ -2539,6 +2544,7 @@
       animation: copyPopFloat 1.8s ease forwards;
     }
   </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sriracha&family=Itim&display=swap">
 </head>
 <body>
   <!-- แถบเมนูด้านข้าง (ปัดจากซ้ายไปขวาเพื่อเปิด) -->
@@ -6905,7 +6911,7 @@
         modalBody.innerHTML = `
           <div class="quote-buddha-stage">
             ${_bLayer}
-            <div style="position:relative;z-index:2;font-size:16px;line-height:1.78;color:#fde68a;text-shadow:0 2px 10px rgba(0,0,0,0.95),0 0 12px rgba(251,191,36,0.5);text-align:center;padding:6px 6px;font-weight:600;">❝ ${currentDailyQuote} ❞</div>
+            <div style="position:relative;z-index:2;font-family:'Sriracha','Itim','Noto Sans Thai',sans-serif;font-size:18px;line-height:1.75;color:#ff3b3b;text-shadow:none;-webkit-font-smoothing:antialiased;text-align:center;padding:6px 6px;font-weight:400;letter-spacing:0.25px;">❝ ${currentDailyQuote} ❞</div>
             <div style="position:relative;z-index:2;text-align:center;font-size:12px;color:#cbd5e1;text-shadow:0 1px 6px rgba(0,0,0,0.95);margin-top:10px;">วัดป่าสักง่า ต.ศิลา อ.หล่มเก่า จ.เพชรบูรณ์</div>
           </div>
         `;
