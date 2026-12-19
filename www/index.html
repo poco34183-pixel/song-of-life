@@ -6722,6 +6722,11 @@
       _artTtsChunks = [];
       _artTtsIdx = 0;
       try {
+        if (window.AndroidMedia && typeof window.AndroidMedia.stopSpeak === "function") {
+          window.AndroidMedia.stopSpeak();
+        }
+      } catch (e) {}
+      try {
         if ("speechSynthesis" in window && window.speechSynthesis) {
           window.speechSynthesis.cancel();
         }
@@ -6782,12 +6787,32 @@
     }
 
     function startArticleSpeech(title, bodyText) {
-      if (!("speechSynthesis" in window) || !window.speechSynthesis) {
-        showToast("อุปกรณ์นี้ไม่รองรับการอ่านออกเสียงครับ");
-        return;
-      }
       stopArticleSpeech();
       const raw = ((title ? title + "\n" : "") + (bodyText || "")).replace(/\*\*/g, "").replace(/[•▪►]/g, " ");
+      // ใช้งานเสียงอ่านในตัวเครื่อง Android โดยตรง (เสถียรและใช้ได้แม้ออฟไลน์)
+      if (window.AndroidMedia && typeof window.AndroidMedia.speakThai === "function") {
+        try {
+          if (audio && !audio.paused) { audio.pause(); updatePlayState(false); }
+          const ok = window.AndroidMedia.speakThai(raw);
+          if (ok) {
+            _artTtsActive = true;
+            const lbl = document.getElementById("mArtTtsLabel");
+            if (lbl) lbl.textContent = "หยุดอ่าน";
+            const btn = document.getElementById("mArtTtsBtn");
+            if (btn) {
+              btn.style.background = "rgba(239,68,68,0.18)";
+              btn.style.borderColor = "rgba(248,113,113,0.55)";
+              btn.style.color = "#fecaca";
+            }
+            showToast("กำลังอ่านด้วยเสียงภาษาไทย...");
+            return;
+          }
+        } catch (e) {}
+      }
+      if (!("speechSynthesis" in window) || !window.speechSynthesis) {
+        showToast("กรุณาติดตั้งและอัปเดต APK ตัวใหม่เพื่อเปิดใช้งานเสียงอ่านครับ");
+        return;
+      }
       const lines = raw.split(/\n+/).map((s) => s.trim()).filter(Boolean);
       const chunks = [];
       for (const ln of lines) {
