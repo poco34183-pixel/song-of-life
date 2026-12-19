@@ -5779,42 +5779,64 @@
         const baseSongs = mainSongsSnapshot ? mainSongsSnapshot : tracks;
         baseSongs.filter((t) => t.isBuiltIn && t.url && !t.url.startsWith("blob:")).forEach(pushUnique);
 
-        // 2. คิวอัลบั้มธรรมะทั้งหมดจาก GitHub (www/dhamma/)
+        // 2. คิวอัลบั้มธรรมะทั้งหมด (อ่าน catalog.json ก่อนเพื่อไม่ติดลิมิต GitHub 403)
         try {
-          const dRes = await fetch(DHAMMA_API_URL, { cache: "no-store" });
-          if (dRes.ok) {
-            const dItems = await dRes.json();
-            if (Array.isArray(dItems)) {
-              // ไฟล์ .mp3 ที่วางตรงใน www/dhamma/
-              dItems
-                .filter((x) => x && x.type === "file" && /\.mp3$/i.test(x.name || ""))
-                .forEach((f) => pushUnique({
-                  name: f.name.replace(/\.mp3$/i, ""),
-                  url: DHAMMA_PAGES_BASE + encodeURIComponent(f.name),
-                  fallbackUrl: f.download_url || ""
-                }));
-              // โฟลเดอร์ย่อย (อัลบั้ม) ใน www/dhamma/
-              const dirs = dItems.filter((x) => x && x.type === "dir");
-              for (const dir of dirs) {
-                if (!navigator.onLine) break;
-                try {
-                  const aRes = await fetch(DHAMMA_API_URL + "/" + encodeURIComponent(dir.name), { cache: "no-store" });
-                  if (!aRes.ok) continue;
-                  const aItems = await aRes.json();
-                  if (!Array.isArray(aItems)) continue;
-                  const dirTracks = aItems
-                    .filter((f) => f && f.type === "file" && /\.mp3$/i.test(f.name || ""))
-                    .map((f, idx) => ({
-                      id: "dhamma_" + dir.name + "_" + idx + "_" + f.name,
-                      name: f.name.replace(/\.mp3$/i, ""),
-                      url: DHAMMA_PAGES_BASE + encodeURIComponent(dir.name) + "/" + encodeURIComponent(f.name),
-                      fallbackUrl: f.download_url || "",
-                      isBuiltIn: true,
-                      album: dir.name
-                    }));
-                  dirTracks.forEach(pushUnique);
-                  saveDhammaSearchIndex(dir.name, dirTracks);
-                } catch (e) {}
+          const cat = await fetchCatalog(false);
+          if (cat && Array.isArray(cat.dhammaAlbums)) {
+            if (Array.isArray(cat.dhammaRoot)) {
+              cat.dhammaRoot.forEach((fname) => pushUnique({
+                name: fname.replace(/\.mp3$/i, ""),
+                url: DHAMMA_PAGES_BASE + encodeURIComponent(fname),
+                fallbackUrl: ""
+              }));
+            }
+            cat.dhammaAlbums.forEach((alb) => {
+              if (!alb || !alb.name || !Array.isArray(alb.files)) return;
+              const dirTracks = alb.files.map((fname, idx) => ({
+                id: "dhamma_" + alb.name + "_" + idx + "_" + fname,
+                name: fname.replace(/\.mp3$/i, ""),
+                url: DHAMMA_PAGES_BASE + encodeURIComponent(alb.name) + "/" + encodeURIComponent(fname),
+                fallbackUrl: "",
+                isBuiltIn: true,
+                album: alb.name
+              }));
+              dirTracks.forEach(pushUnique);
+              saveDhammaSearchIndex(alb.name, dirTracks);
+            });
+          } else {
+            const dRes = await fetch(DHAMMA_API_URL, { cache: "no-store" });
+            if (dRes.ok) {
+              const dItems = await dRes.json();
+              if (Array.isArray(dItems)) {
+                dItems
+                  .filter((x) => x && x.type === "file" && /\.mp3$/i.test(x.name || ""))
+                  .forEach((f) => pushUnique({
+                    name: f.name.replace(/\.mp3$/i, ""),
+                    url: DHAMMA_PAGES_BASE + encodeURIComponent(f.name),
+                    fallbackUrl: f.download_url || ""
+                  }));
+                const dirs = dItems.filter((x) => x && x.type === "dir");
+                for (const dir of dirs) {
+                  if (!navigator.onLine) break;
+                  try {
+                    const aRes = await fetch(DHAMMA_API_URL + "/" + encodeURIComponent(dir.name), { cache: "no-store" });
+                    if (!aRes.ok) continue;
+                    const aItems = await aRes.json();
+                    if (!Array.isArray(aItems)) continue;
+                    const dirTracks = aItems
+                      .filter((f) => f && f.type === "file" && /\.mp3$/i.test(f.name || ""))
+                      .map((f, idx) => ({
+                        id: "dhamma_" + dir.name + "_" + idx + "_" + f.name,
+                        name: f.name.replace(/\.mp3$/i, ""),
+                        url: DHAMMA_PAGES_BASE + encodeURIComponent(dir.name) + "/" + encodeURIComponent(f.name),
+                        fallbackUrl: f.download_url || "",
+                        isBuiltIn: true,
+                        album: dir.name
+                      }));
+                    dirTracks.forEach(pushUnique);
+                    saveDhammaSearchIndex(dir.name, dirTracks);
+                  } catch (e) {}
+                }
               }
             }
           }
@@ -6405,6 +6427,26 @@
     // ระบบอัลบั้มธรรมะบน GitHub (www/dhamma/<ชื่ออัลบั้ม>/*.mp3)
     const DHAMMA_API_URL = "https://api.github.com/repos/poco34183-pixel/song-of-life/contents/www/dhamma";
     const DHAMMA_PAGES_BASE = "https://poco34183-pixel.github.io/song-of-life/www/dhamma/";
+    const CATALOG_URL = "https://poco34183-pixel.github.io/song-of-life/www/catalog.json";
+    let __catalogMemo = null;
+    let __catalogMemoTs = 0;
+    async function fetchCatalog(forceFresh) {
+      try {
+        const now = Date.now();
+        if (!forceFresh && __catalogMemo && (now - __catalogMemoTs < 120000)) {
+          return __catalogMemo;
+        }
+        const res = await fetch(CATALOG_URL + "?t=" + now, { cache: "no-store" });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          __catalogMemo = data;
+          __catalogMemoTs = now;
+          return data;
+        }
+      } catch (e) {}
+      return null;
+    }
     const DHAMMA_CACHE_KEY = "sol_dhamma_albums_v1";
     const dhammaAlbumBtn = document.getElementById("dhammaAlbumBtn");
     const backToSongsBtn = document.getElementById("backToSongsBtn");
@@ -6724,9 +6766,48 @@
       if (cached.length > 0) renderAlbums(cached);
 
       try {
-        const res = await fetch(DHAMMA_API_URL, { cache: "no-store" });
         const statusEl = document.getElementById("mAlbumsStatus");
         const listEl = document.getElementById("mAlbumsList");
+        const cat = await fetchCatalog(true);
+        if (cat && Array.isArray(cat.dhammaAlbums)) {
+          const albums = cat.dhammaAlbums
+            .filter((d) => d && d.name)
+            .sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }))
+            .map((d) => {
+              const files = Array.isArray(d.files) ? d.files : [];
+              const inlineFiles = files.map((fname, idx) => ({
+                id: "dhamma_" + d.name + "_" + idx + "_" + fname,
+                name: fname.replace(/\.mp3$/i, ""),
+                url: DHAMMA_PAGES_BASE + encodeURIComponent(d.name) + "/" + encodeURIComponent(fname),
+                fallbackUrl: "",
+                isBuiltIn: true,
+                album: d.name
+              }));
+              saveDhammaSearchIndex(d.name, inlineFiles);
+              return { name: d.name, inlineFiles };
+            });
+          if (Array.isArray(cat.dhammaRoot) && cat.dhammaRoot.length > 0) {
+            const rootMp3 = cat.dhammaRoot.map((fname, idx) => ({
+              id: "dhamma_root_" + idx + "_" + fname,
+              name: fname.replace(/\.mp3$/i, ""),
+              url: DHAMMA_PAGES_BASE + encodeURIComponent(fname),
+              fallbackUrl: "",
+              isBuiltIn: true,
+              album: "รวมธรรมะ"
+            }));
+            albums.push({ name: "รวมธรรมะ", inlineFiles: rootMp3 });
+          }
+          if (albums.length === 0) {
+            if (statusEl) { statusEl.textContent = "ยังไม่มีอัลบั้ม"; statusEl.style.color = "#fbbf24"; }
+            if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีโฟลเดอร์อัลบั้มใน www/dhamma/</div>`;
+            return;
+          }
+          saveDhammaCache(albums.map((a) => ({ name: a.name })));
+          if (statusEl) { statusEl.textContent = `พบ ${albums.length} อัลบั้ม`; statusEl.style.color = "#34d399"; }
+          renderAlbums(albums);
+          return;
+        }
+        const res = await fetch(DHAMMA_API_URL, { cache: "no-store" });
         if (res.status === 404) {
           if (statusEl) { statusEl.textContent = "ยังไม่มีโฟลเดอร์ธรรมะ"; statusEl.style.color = "#fbbf24"; }
           if (listEl) {
