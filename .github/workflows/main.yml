@@ -633,7 +633,10 @@ jobs:
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
-          import android.webkit.JavascriptInterface;
+          import android.speech.tts.TextToSpeech;
+              import android.speech.tts.Voice;
+              import java.util.Locale;
+              import android.webkit.JavascriptInterface;
           import android.webkit.WebResourceRequest;
           import android.webkit.WebResourceResponse;
           import android.webkit.WebView;
@@ -654,6 +657,9 @@ jobs:
               private static MainActivity instance;
               public static volatile String pendingWidgetAction = null;
               private volatile boolean isAudioPlaying = false;
+              private TextToSpeech thaiTts;
+              private boolean thaiTtsReady = false;
+              private String pendingSpeakText = null;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {{
@@ -824,6 +830,83 @@ jobs:
                   }});
               }}
 
+              private void ensureThaiTts() {{
+                  if (thaiTts != null) return;
+                  try {{
+                      thaiTts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {{
+                          @Override
+                          public void onInit(int status) {{
+                              if (status == TextToSpeech.SUCCESS && thaiTts != null) {{
+                                  Locale th = new Locale("th", "TH");
+                                  int res = thaiTts.setLanguage(th);
+                                  thaiTts.setSpeechRate(0.84f);
+                                  thaiTts.setPitch(1.03f);
+                                  try {{
+                                      if (Build.VERSION.SDK_INT >= 21 && thaiTts.getVoices() != null) {{
+                                          for (Voice v : thaiTts.getVoices()) {{
+                                              if (v != null && v.getLocale() != null && "th".equalsIgnoreCase(v.getLocale().getLanguage())) {{
+                                                  String vn = (v.getName() == null ? "" : v.getName()).toLowerCase();
+                                                  if (vn.contains("thc") || vn.contains("thb") || vn.contains("female") || vn.contains("woman")) {{
+                                                      thaiTts.setVoice(v);
+                                                      break;
+                                                  }}
+                                              }}
+                                          }}
+                                      }}
+                                  }} catch (Exception ignored) {{}}
+                                  thaiTtsReady = (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED);
+                                  if (thaiTtsReady && pendingSpeakText != null) {{
+                                      String toSpeak = pendingSpeakText;
+                                      pendingSpeakText = null;
+                                      speakChunksNative(toSpeak);
+                                  }} else if (!thaiTtsReady && pendingSpeakText != null) {{
+                                      pendingSpeakText = null;
+                                      runOnUiThread(() -> android.widget.Toast.makeText(
+                                          MainActivity.this,
+                                          "เครื่องยังไม่มีเสียงภาษาไทย กรุณาติดตั้งเสียงภาษาไทยใน Google TTS",
+                                          android.widget.Toast.LENGTH_LONG
+                                      ).show());
+                                  }}
+                              }}
+                          }}
+                      }});
+                  }} catch (Exception e) {{
+                      thaiTtsReady = false;
+                  }}
+              }}
+
+              private void speakChunksNative(String rawText) {{
+                  if (thaiTts == null || rawText == null) return;
+                  try {{
+                      thaiTts.stop();
+                      String clean = rawText.replaceAll("\\*\\*", "").replaceAll("[\\u2022\\u25AA\\u25BA]", " ").trim();
+                      if (clean.isEmpty()) return;
+                      int maxLen = 3000;
+                      int offset = 0;
+                      boolean first = true;
+                      while (offset < clean.length()) {{
+                          int end = Math.min(clean.length(), offset + maxLen);
+                          if (end < clean.length()) {{
+                              int nl = clean.lastIndexOf('\n', end);
+                              int sp = clean.lastIndexOf(' ', end);
+                              if (nl > offset + 200) end = nl;
+                              else if (sp > offset + 200) end = sp;
+                          }}
+                          String part = clean.substring(offset, end).trim();
+                          if (!part.isEmpty()) {{
+                              int mode = first ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+                              if (Build.VERSION.SDK_INT >= 21) {{
+                                  thaiTts.speak(part, mode, null, "dhamma_" + offset);
+                              }} else {{
+                                  thaiTts.speak(part, mode, null);
+                              }}
+                              first = false;
+                          }}
+                          offset = end;
+                      }}
+                  }} catch (Exception ignored) {{}}
+              }}
+
               public class MediaBridge {{
                   @JavascriptInterface
                   public void updateState(String title, String artist, boolean playing) {{
@@ -862,6 +945,30 @@ jobs:
                       String act = pendingWidgetAction;
                       pendingWidgetAction = null;
                       return act != null ? act : "";
+                  }}
+
+                  @JavascriptInterface
+                  public boolean speakThai(String text) {{
+                      if (text == null || text.trim().isEmpty()) return false;
+                      runOnUiThread(() -> {{
+                          ensureThaiTts();
+                          if (thaiTtsReady) {{
+                              speakChunksNative(text);
+                          }} else {{
+                              pendingSpeakText = text;
+                          }}
+                      }});
+                      return true;
+                  }}
+
+                  @JavascriptInterface
+                  public void stopSpeak() {{
+                      pendingSpeakText = null;
+                      runOnUiThread(() -> {{
+                          try {{
+                              if (thaiTts != null) thaiTts.stop();
+                          }} catch (Exception ignored) {{}}
+                      }});
                   }}
 
                   @JavascriptInterface
