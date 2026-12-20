@@ -6376,10 +6376,15 @@
       closeDrawer();
       modalTitle.textContent = "สนับสนุน ดาวน์โหลดและแชร์";
       const upd = window.__pendingApkUpdate || null;
+      const safeNotes = upd && upd.notes ? String(upd.notes).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").trim() : "";
+      const updNotesHtml = safeNotes ? `
+        <div style="margin-top:4px;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(251,191,36,0.35);color:#fde68a;font-size:11px;line-height:1.4;text-align:left;white-space:pre-line;max-height:76px;overflow-y:auto;">${safeNotes}</div>
+      ` : "";
       const updBannerHtml = upd ? `
         <div style="margin-bottom:7px;padding:5px 8px;border-radius:8px;background:#000000;border:1.5px solid #dc2626;text-align:center;box-shadow:none;line-height:1.3;">
           <div style="font-size:12.5px;font-weight:700;color:#ff2b2b;text-shadow:none;-webkit-font-smoothing:antialiased;">อัปเดตเวอร์ชันใหม่เดี๋ยวนี้</div>
           <div style="font-size:11px;font-weight:600;color:#ff2b2b;margin-top:1px;text-shadow:none;-webkit-font-smoothing:antialiased;">${upd.remoteName} (ใช้ v${upd.localName}) • ติดตั้งทับได้เลย</div>
+          ${updNotesHtml}
         </div>
       ` : "";
       modalBody.innerHTML = `
@@ -7742,7 +7747,8 @@
           : APP_VERSION_NAME;
         const remoteName = String((data && data.name) || ("v1.0." + remoteCode)).trim();
 
-        window.__pendingApkUpdate = { localCode, localName, remoteCode, remoteName };
+        const remoteNotes = String((data && data.body) || "").trim();
+        window.__pendingApkUpdate = { localCode, localName, remoteCode, remoteName, notes: remoteNotes };
         // แสดงจุดสีแดงค้างไว้ที่ปุ่ม 3 ขีดมุมซ้ายบนและเมนูสนับสนุน/ดาวน์โหลด จนกว่าจะอัปเดตจริง
         updateMenuRedDots(true);
       } catch (e) {}
