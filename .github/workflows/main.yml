@@ -738,8 +738,16 @@ jobs:
                           requestPermissions(new String[]{{Manifest.permission.POST_NOTIFICATIONS}}, 1001);
                       }}
                   }}
+                  try {{
+                      getWindow().getDecorView().setBackgroundColor(android.graphics.Color.BLACK);
+                      if (Build.VERSION.SDK_INT >= 21) {{
+                          getWindow().setStatusBarColor(android.graphics.Color.BLACK);
+                          getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
+                      }}
+                  }} catch (Exception ignored) {{}}
                   if (this.bridge != null && this.bridge.getWebView() != null) {{
                       WebView wv = this.bridge.getWebView();
+                      wv.setBackgroundColor(android.graphics.Color.BLACK);
                       wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
                       wv.addJavascriptInterface(new MediaBridge(), "AndroidMedia");
                       wv.setWebViewClient(new BridgeWebViewClient(this.bridge) {{
@@ -1540,6 +1548,59 @@ jobs:
           print(f"Release signing configured with versionCode={run_num}, versionName=1.0.{run_num}")
           EOF
 
+      - name: Force pure black splash and window background (no white flash)
+        run: |
+          mkdir -p android/app/src/main/res/values android/app/src/main/res/values-v31
+          python3 - << 'EOF'
+          import os
+
+          styles_xml = """<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+                  <item name="colorPrimary">#000000</item>
+                  <item name="colorPrimaryDark">#000000</item>
+                  <item name="colorAccent">#fbbf24</item>
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:colorBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+              </style>
+              <style name="AppTheme.NoActionBar" parent="AppTheme">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:colorBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+              </style>
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+                  <item name="windowSplashScreenBackground">#000000</item>
+                  <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+              </style>
+          </resources>
+          """
+          styles_v31_xml = """<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="android:windowBackground">#000000</item>
+                  <item name="android:statusBarColor">#000000</item>
+                  <item name="android:navigationBarColor">#000000</item>
+                  <item name="android:windowSplashScreenBackground">#000000</item>
+                  <item name="windowSplashScreenBackground">#000000</item>
+                  <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+              </style>
+          </resources>
+          """
+          with open("android/app/src/main/res/values/styles.xml", "w", encoding="utf-8") as f:
+            f.write(styles_xml)
+          with open("android/app/src/main/res/values-v31/styles.xml", "w", encoding="utf-8") as f:
+            f.write(styles_v31_xml)
+          print("Applied pure black launch theme and Android 12+ splash background.")
+          EOF
+
       - name: Build Signed Release APK
         working-directory: android
         env:
@@ -1549,6 +1610,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/dhamma.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -1561,4 +1623,6 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           name: v1.0.${{ github.run_number }}
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: |
+            android/app/build/outputs/apk/release/dhamma.apk
+            android/app/build/outputs/apk/release/app-release.apk
