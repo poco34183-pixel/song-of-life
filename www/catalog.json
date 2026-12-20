@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-20T08:34:50Z",
-  "versionCode": 324,
-  "versionName": "1.0.324",
+  "updatedAt": "2026-12-20T14:07:49Z",
+  "versionCode": 325,
+  "versionName": "1.0.325",
   "songs": [
     "track_001.mp3",
     "track_002.mp3",
@@ -25,7 +25,8 @@
     "track_020.mp3",
     "track_021.mp3",
     "track_022.mp3",
-    "track_023.mp3"
+    "track_023.mp3",
+    "track_024.mp3"
   ],
   "dhammaRoot": [],
   "dhammaAlbums": [
@@ -60,6 +61,7 @@
     "กบน้อยในสระบัวกับมหาสมุทร.txt",
     "จิตเดียว กายเดียว สติเดียว.txt",
     "นาฬิกาชีวิตคนเราไม่เท่ากัน.txt",
+    "บ่ได้เกิดมาเพื่อให้คนทั้งโลกฮัก.txt",
     "โชคชะตาไม่ได้กำหนดเรา.txt"
   ]
 }
