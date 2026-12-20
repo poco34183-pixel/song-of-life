@@ -6942,7 +6942,7 @@
       const homeBtn = document.getElementById("mAlbumsHomeBtn");
       if (homeBtn) homeBtn.addEventListener("click", () => { returnToMainSongs(); closeModal(); });
 
-      const buildAlbumWheelItem = (alb) => {
+      const buildAlbumWheelItem = (alb, albumNum) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "album-wheel-item";
@@ -6964,6 +6964,7 @@
           dotsTitle = "ยังไม่ได้ดาวน์โหลดออฟไลน์";
         }
         btn.innerHTML = `
+          <span class="album-num-badge" style="min-width:22px;font-size:12.5px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;">${albumNum}</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:#fbbf24;">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           </svg>
@@ -6984,10 +6985,10 @@
           listEl._wheelCleanup();
           listEl._wheelCleanup = null;
         }
-        const useLoop = albums.length >= 4;
+        const useLoop = albums.length >= 2;
         const copies = useLoop ? 3 : 1;
         for (let c = 0; c < copies; c++) {
-          albums.forEach((alb) => listEl.appendChild(buildAlbumWheelItem(alb)));
+          albums.forEach((alb, idx) => listEl.appendChild(buildAlbumWheelItem(alb, idx + 1)));
         }
 
         const updateWheelEffect = () => {
@@ -7104,6 +7105,30 @@
           saveDhammaCache(albums.map((a) => ({ name: a.name })));
           if (statusEl) { statusEl.textContent = `พบ ${albums.length} อัลบั้ม`; statusEl.style.color = "#34d399"; }
           renderAlbums(albums);
+          // เสริมรายชื่อโฟลเดอร์ว่างทั้งหมดจาก GitHub หาก catalog.json มีไม่ครบ
+          try {
+            const apiRes = await fetch(DHAMMA_API_URL, { cache: "no-store" });
+            if (apiRes.ok) {
+              const apiItems = await apiRes.json();
+              if (Array.isArray(apiItems)) {
+                const existing = new Set(albums.map((a) => a.name));
+                let added = false;
+                apiItems.forEach((x) => {
+                  if (x && x.type === "dir" && x.name && !existing.has(x.name)) {
+                    albums.push({ name: x.name, inlineFiles: [] });
+                    existing.add(x.name);
+                    added = true;
+                  }
+                });
+                if (added) {
+                  albums.sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }));
+                  saveDhammaCache(albums.map((a) => ({ name: a.name })));
+                  if (statusEl) { statusEl.textContent = `พบ ${albums.length} อัลบั้ม`; statusEl.style.color = "#34d399"; }
+                  renderAlbums(albums);
+                }
+              }
+            }
+          } catch (e) {}
           return;
         }
         const res = await fetch(DHAMMA_API_URL, { cache: "no-store" });
