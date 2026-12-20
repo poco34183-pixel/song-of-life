@@ -1,0 +1,65 @@
+name: Update Catalog
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "www/songs/**"
+      - "www/dhamma/**"
+      - "www/articles/**"
+
+permissions:
+  contents: write
+
+jobs:
+  update-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate www/catalog.json
+        run: |
+          python3 - << 'EOF'
+          import json, os, datetime
+
+          def list_files(folder, exts):
+            if not os.path.isdir(folder):
+              return []
+            out = [f for f in os.listdir(folder)
+                   if os.path.isfile(os.path.join(folder, f)) and f.lower().endswith(exts)]
+            out.sort()
+            return out
+
+          songs = list_files("www/songs", (".mp3",))
+          dhamma_root = list_files("www/dhamma", (".mp3",))
+          dhamma_albums = []
+          if os.path.isdir("www/dhamma"):
+            for entry in sorted(os.listdir("www/dhamma")):
+              sub = os.path.join("www/dhamma", entry)
+              if os.path.isdir(sub):
+                mp3s = list_files(sub, (".mp3",))
+                dhamma_albums.append({"name": entry, "files": mp3s})
+          articles = list_files("www/articles", (".txt", ".md"))
+
+          catalog = {
+            "updatedAt": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "songs": songs,
+            "dhammaRoot": dhamma_root,
+            "dhammaAlbums": dhamma_albums,
+            "articles": articles,
+          }
+          os.makedirs("www", exist_ok=True)
+          with open("www/catalog.json", "w", encoding="utf-8") as f:
+            json.dump(catalog, f, ensure_ascii=False, indent=2)
+          print(f"Updated www/catalog.json: songs={len(songs)}, albums={len(dhamma_albums)}, articles={len(articles)}")
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add www/catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto-update catalog.json [skip ci]"
+            git push || echo "Skip push if branch protected"
+          fi
