@@ -851,11 +851,6 @@ jobs:
                           if (liveFile.exists()) liveFile.delete();
                           if (tmpFile.renameTo(liveFile)) {{
                               sp.edit().putString("live_index_sha256", newHash).apply();
-                              runOnUiThread(() -> Toast.makeText(
-                                  MainActivity.this,
-                                  "อัปเดตหน้าแอปใหม่แล้ว เปิดแอปครั้งถัดไปใช้งานได้เลยครับ",
-                                  Toast.LENGTH_SHORT
-                              ).show());
                           }}
                       }} catch (Exception ignored) {{
                       }} finally {{
@@ -1623,6 +1618,11 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           name: v1.0.${{ github.run_number }}
+          body: |
+            • แก้ไขหน้าจอขาวตอนเปิดแอป เปิดขึ้นเป็นสีดำสนิททันที
+            • เปลี่ยนชื่อไฟล์ติดตั้งเป็น dhamma.apk ให้หาง่ายขึ้น
+            • อัปเดตหน้าแอปและข้อมูลเบื้องหลังแบบเงียบ ไม่เด้งข้อความรบกวน
+            • ไม่แจ้งเตือนอัปเดตซ้ำเมื่อลงเพลง ธรรมะ หรือบทความใหม่
           files: |
             android/app/build/outputs/apk/release/dhamma.apk
             android/app/build/outputs/apk/release/app-release.apk
