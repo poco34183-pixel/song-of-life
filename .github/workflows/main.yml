@@ -137,11 +137,18 @@ jobs:
           if os.path.exists(cfg_path):
             with open(cfg_path, "r", encoding="utf-8") as f:
               cfg = json.load(f)
+            changed = False
             if "server" in cfg:
               cfg.pop("server", None)
+              changed = True
+              print("Removed server.url from capacitor.config.json so APK opens offline immediately.")
+            if cfg.get("appName") != "Path of Buddha":
+              cfg["appName"] = "Path of Buddha"
+              changed = True
+              print("Set appName to Path of Buddha in capacitor.config.json.")
+            if changed:
               with open(cfg_path, "w", encoding="utf-8") as f:
                 json.dump(cfg, f, indent=2, ensure_ascii=False)
-              print("Removed server.url from capacitor.config.json so APK opens offline immediately.")
           EOF
           npm install
           if [ ! -d "android" ]; then
@@ -279,7 +286,7 @@ jobs:
               '        android:layout_height="44dp"\n'
               '        android:scaleType="centerCrop"\n'
               '        android:src="@mipmap/ic_launcher"\n'
-              '        android:contentDescription="บทเพลงแห่งชีวิต" />\n'
+              '        android:contentDescription="Path of Buddha" />\n'
               '\n'
               '    <LinearLayout\n'
               '        android:layout_width="0dp"\n'
@@ -293,7 +300,7 @@ jobs:
               '            android:id="@+id/widget_title"\n'
               '            android:layout_width="match_parent"\n'
               '            android:layout_height="wrap_content"\n'
-              '            android:text="บทเพลงแห่งชีวิต"\n'
+              '            android:text="Path of Buddha"\n'
               '            android:textColor="#FBBF24"\n'
               '            android:textSize="14sp"\n'
               '            android:textStyle="bold"\n'
@@ -400,7 +407,7 @@ jobs:
               @Override
               public void onUpdate(Context context, AppWidgetManager mgr, int[] appWidgetIds) {{
                   SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                  String title = sp.getString("title", "บทเพลงแห่งชีวิต");
+                  String title = sp.getString("title", "Path of Buddha");
                   String artist = sp.getString("artist", "วัดป่าสักง่า");
                   boolean playing = sp.getBoolean("playing", false);
                   long posMs = sp.getLong("posMs", 0L);
@@ -506,7 +513,7 @@ jobs:
 
               private MediaSession mediaSession;
               private PowerManager.WakeLock wakeLock;
-              private String currentTitle = "บทเพลงแห่งชีวิต";
+              private String currentTitle = "Path of Buddha";
               private String currentArtist = "วัดป่าสักง่า";
               private boolean isPlaying = false;
               private long currentPositionMs = 0L;
@@ -601,7 +608,7 @@ jobs:
                       MediaMetadata.Builder meta = new MediaMetadata.Builder()
                           .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
                           .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
-                          .putString(MediaMetadata.METADATA_KEY_ALBUM, "บทเพลงแห่งชีวิต");
+                          .putString(MediaMetadata.METADATA_KEY_ALBUM, "Path of Buddha");
                       if (currentDurationMs > 0L) {{
                           meta.putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
                       }}
@@ -668,7 +675,7 @@ jobs:
               private void createChannel() {{
                   if (Build.VERSION.SDK_INT >= 26) {{
                       NotificationChannel ch = new NotificationChannel(
-                          CHANNEL_ID, "เครื่องเล่นเสียง บทเพลงแห่งชีวิต", NotificationManager.IMPORTANCE_LOW);
+                          CHANNEL_ID, "เครื่องเล่นเสียง Path of Buddha", NotificationManager.IMPORTANCE_LOW);
                       ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
                       ch.setShowBadge(false);
                       NotificationManager nm = getSystemService(NotificationManager.class);
@@ -1093,9 +1100,9 @@ jobs:
                       MainActivity.this.runOnUiThread(() -> {{
                           Intent sendIntent = new Intent(Intent.ACTION_SEND);
                           sendIntent.setType("text/plain");
-                          sendIntent.putExtra(Intent.EXTRA_SUBJECT, "บทเพลงแห่งชีวิต");
+                          sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Path of Buddha");
                           sendIntent.putExtra(Intent.EXTRA_TEXT, text);
-                          Intent chooser = Intent.createChooser(sendIntent, "แชร์แอป บทเพลงแห่งชีวิต");
+                          Intent chooser = Intent.createChooser(sendIntent, "แชร์แอป Path of Buddha");
                           chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                           startActivity(chooser);
                       }});
@@ -1402,7 +1409,7 @@ jobs:
                           ? new Notification.Builder(this, CHANNEL_ID)
                           : new Notification.Builder(this);
                       b.setSmallIcon(getApplicationInfo().icon)
-                          .setContentTitle("บทเพลงแห่งชีวิต อัปเดตพร้อมฟังแล้ว")
+                          .setContentTitle("Path of Buddha อัปเดตพร้อมฟังแล้ว")
                           .setContentText(detail + " ดาวน์โหลดไว้พร้อมฟังแล้วครับ")
                           .setNumber(count)
                           .setAutoCancel(true)
@@ -1543,6 +1550,22 @@ jobs:
           print(f"Release signing configured with versionCode={run_num}, versionName=1.0.{run_num}")
           EOF
 
+      - name: Set Android launcher app name to Path of Buddha
+        run: |
+          python3 - << 'EOF'
+          import os, re
+          sp = "android/app/src/main/res/values/strings.xml"
+          if os.path.exists(sp):
+            with open(sp, "r", encoding="utf-8") as f:
+              s = f.read()
+            s = re.sub(r'<string name="app_name">[^<]*</string>', '<string name="app_name">Path of Buddha</string>', s)
+            s = re.sub(r'<string name="title_activity_main">[^<]*</string>', '<string name="title_activity_main">Path of Buddha</string>', s)
+            s = re.sub(r'<string name="package_name">[^<]*</string>', '<string name="package_name">com.songsoflife.dhamma</string>', s)
+            with open(sp, "w", encoding="utf-8") as f:
+              f.write(s)
+            print("Updated strings.xml app_name to Path of Buddha.")
+          EOF
+
       - name: Force pure black splash and window background (no white flash)
         run: |
           mkdir -p android/app/src/main/res/values android/app/src/main/res/values-v31
@@ -1619,6 +1642,7 @@ jobs:
           tag_name: v${{ github.run_number }}
           name: v1.0.${{ github.run_number }}
           body: |
+            • เปลี่ยนชื่อแอปเป็น Path of Buddha พร้อมหัวแอปใบโพธิ์สีทองเรียบหรู
             • แก้ไขหน้าจอขาวตอนเปิดแอป เปิดขึ้นเป็นสีดำสนิททันที
             • เปลี่ยนชื่อไฟล์ติดตั้งเป็น dhamma.apk ให้หาง่ายขึ้น
             • อัปเดตหน้าแอปและข้อมูลเบื้องหลังแบบเงียบ ไม่เด้งข้อความรบกวน
