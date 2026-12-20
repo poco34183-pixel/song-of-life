@@ -6702,8 +6702,20 @@
     }
 
     if (backToSongsBtn) {
-      backToSongsBtn.addEventListener("click", returnToMainSongs);
+      backToSongsBtn.addEventListener("click", () => {
+        if (activeDhammaAlbumName && mainSongsSnapshot) {
+          openDhammaAlbumsModal();
+          return;
+        }
+        returnToMainSongs();
+      });
     }
+
+    window.addEventListener("popstate", () => {
+      if (activeDhammaAlbumName && mainSongsSnapshot && !modalOverlay.classList.contains("open")) {
+        openDhammaAlbumsModal();
+      }
+    });
 
     function playDhammaAlbumTrack(albumName, albumTracks, startIdx) {
       if (!albumTracks || albumTracks.length === 0) return;
@@ -6718,6 +6730,7 @@
       if (pt) pt.textContent = albumName;
       const st = document.getElementById("storageStatus");
       if (st) st.textContent = "อัลบั้มธรรมะ";
+      try { history.pushState({ view: "dhammaAlbum", album: albumName }, ""); } catch (e) {}
       closeModal();
       renderPlaylist();
       loadAndPlay(startIdx);
@@ -6782,7 +6795,7 @@
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>`;
       modalOverlay.classList.add("open");
-      document.getElementById("mDhammaClose").addEventListener("click", closeModal);
+      document.getElementById("mDhammaClose").addEventListener("click", openDhammaAlbumsModal);
       document.getElementById("mDhammaBack").addEventListener("click", openDhammaAlbumsModal);
 
       const renderAlbumTracksUI = async (albumTracks, isOfflineFallback) => {
@@ -6819,21 +6832,34 @@
             countEl.style.color = savedSet.size === albumTracks.length ? "#34d399" : "#94a3b8";
           }
           listEl.innerHTML = "";
+          const activeCurTrack = (currentIndex >= 0 && tracks[currentIndex]) ? tracks[currentIndex] : null;
           albumTracks.forEach((tr, idx) => {
             const isSaved = savedSet.has(tr.url);
+            const isCurrentTr = Boolean(activeCurTrack && activeCurTrack.url === tr.url);
+            const isSpinningTr = isCurrentTr && audio && !audio.paused;
             const row = document.createElement("div");
-            row.style.cssText = "width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;";
+            row.style.cssText = isCurrentTr
+              ? "width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(251,191,36,0.14);border:1.5px solid #fbbf24;color:#fbbf24;"
+              : "width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.22);color:#e2e8f0;";
 
             const playBtn = document.createElement("button");
             playBtn.type = "button";
             playBtn.style.cssText = "flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:none;color:inherit;text-align:left;cursor:pointer;padding:2px 0;font-family:inherit;";
             playBtn.innerHTML = `
               <span style="min-width:20px;font-size:12px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;">${idx + 1}</span>
-              <span style="flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+              <span style="flex:1;min-width:0;font-size:13px;font-weight:${isCurrentTr ? "700" : "500"};color:${isCurrentTr ? "#fbbf24" : "#e2e8f0"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
             `;
             playBtn.querySelector("span:nth-child(2)").textContent = tr.name;
             playBtn.addEventListener("click", () => playDhammaAlbumTrack(album.name, albumTracks, idx));
             row.appendChild(playBtn);
+
+            if (isCurrentTr) {
+              const cdEl = document.createElement("span");
+              cdEl.className = "mini-cd-icon" + (isSpinningTr ? "" : " paused");
+              cdEl.setAttribute("aria-hidden", "true");
+              cdEl.style.flexShrink = "0";
+              row.appendChild(cdEl);
+            }
 
             const statusDot = document.createElement("span");
             statusDot.className = "track-status-dot" + (isSaved ? " is-ready" : "");
@@ -6877,14 +6903,14 @@
               <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
               <button type="button" class="modal-btn" id="mDhammaDlAll" style="background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;">↓ โหลดทั้งอัลบั้ม (${uncached.length})</button>
             `;
-            document.getElementById("mDhammaClose").addEventListener("click", closeModal);
+            document.getElementById("mDhammaClose").addEventListener("click", openDhammaAlbumsModal);
             document.getElementById("mDhammaDlAll").addEventListener("click", () => startSelectiveOfflineDownload(uncached));
           } else {
             modalActions.innerHTML = `
               <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
               <button type="button" class="modal-btn" disabled style="background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);color:#34d399;opacity:0.85;">✓ บันทึกครบแล้ว</button>
             `;
-            document.getElementById("mDhammaClose").addEventListener("click", closeModal);
+            document.getElementById("mDhammaClose").addEventListener("click", openDhammaAlbumsModal);
           }
         };
 
@@ -6935,10 +6961,12 @@
       modalBody.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
           ${mainSongsSnapshot ? `<div style="display:flex;justify-content:flex-end;"><button type="button" id="mAlbumsHomeBtn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#e2e8f0;border-radius:7px;padding:3px 9px;font-size:11px;cursor:pointer;font-family:inherit;white-space:nowrap;">กลับเพลงของฉัน</button></div>` : ""}
-          <button type="button" id="mAlbumsPickedBtn" style="display:none;width:100%;align-items:center;gap:8px;padding:9px 13px;border-radius:11px;background:rgba(251,191,36,0.12);border:1.5px solid #fbbf24;color:#fde68a;font-family:inherit;cursor:pointer;text-align:left;box-shadow:none;transition:transform 0.12s ease;" title="แตะเพื่อเปิดอัลบั้มนี้">
+          <button type="button" id="mAlbumsPickedBtn" style="display:none;width:calc(100% - 4px);margin:0 auto;align-items:center;gap:8px;padding:9px 13px;border-radius:11px;background:rgba(251,191,36,0.12);border:1.5px solid #fbbf24;color:#fde68a;font-family:inherit;cursor:pointer;text-align:left;box-shadow:none;transition:transform 0.12s ease;" title="แตะเพื่อเปิดอัลบั้มนี้">
             <span id="mAlbumsPickedNum" style="min-width:22px;font-size:14px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;"></span>
-            <span id="mAlbumsPickedName" style="flex:1;min-width:0;font-size:14.5px;font-weight:700;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            <span style="font-size:14px;font-weight:700;color:#fbbf24;flex-shrink:0;">เปิด ›</span>
+            <span id="mAlbumsPickedName" style="flex:1;min-width:0;font-size:14px;font-weight:700;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <span id="mAlbumsPickedCd" class="mini-cd-icon" style="display:none;flex-shrink:0;" aria-hidden="true"></span>
+            <span id="mAlbumsPickedDots" class="album-status-dots"></span>
+            <span style="font-size:12.5px;font-weight:700;color:#fbbf24;flex-shrink:0;">เปิด ›</span>
           </button>
         </div>
         <div class="albums-wheel-wrap"><div id="mAlbumsList" class="albums-wheel-list"></div></div>
@@ -6977,17 +7005,24 @@
           dotsHtml = `<span class="album-dot is-red"></span>`;
           dotsTitle = "ยังไม่ได้ดาวน์โหลดออฟไลน์";
         }
+        const isPlayingAlbum = Boolean(activeDhammaAlbumName && activeDhammaAlbumName === alb.name);
+        const isAlbumSpinning = isPlayingAlbum && audio && !audio.paused;
         btn.innerHTML = `
           <span class="album-num-badge" style="min-width:22px;font-size:12.5px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;">${albumNum}</span>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:#fbbf24;">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           </svg>
-          <span class="album-name-text" style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+          <span class="album-name-text" style="flex:1;min-width:0;font-size:14px;font-weight:${isPlayingAlbum ? "800" : "700"};color:${isPlayingAlbum ? "#fbbf24" : "#fde68a"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+          ${isPlayingAlbum ? `<span class="mini-cd-icon${isAlbumSpinning ? "" : " paused"}" style="flex-shrink:0;" aria-hidden="true"></span>` : ""}
           <span class="album-status-dots" title="${dotsTitle}">${dotsHtml}</span>
           <span style="font-size:12px;color:#fbbf24;flex-shrink:0;">${albTotal > 0 ? albReady + "/" + albTotal + " " : ""}เปิด ›</span>
         `;
         btn._albumObj = alb;
         btn._albumNum = albumNum;
+        btn._albReady = albReady;
+        btn._albTotal = albTotal;
+        btn._isPlayingAlbum = isPlayingAlbum;
+        btn._isAlbumSpinning = isAlbumSpinning;
         btn.querySelector(".album-name-text").textContent = alb.name;
         btn.addEventListener("click", () => openDhammaAlbumTracks(alb));
         return btn;
@@ -7038,9 +7073,18 @@
             const pBtn = document.getElementById("mAlbumsPickedBtn");
             const pNum = document.getElementById("mAlbumsPickedNum");
             const pName = document.getElementById("mAlbumsPickedName");
+            const pDots = document.getElementById("mAlbumsPickedDots");
+            const pCd = document.getElementById("mAlbumsPickedCd");
             if (pBtn && pNum && pName) {
               pNum.textContent = String(centerEl._albumNum || "");
               pName.textContent = centerEl._albumObj.name || "";
+              pName.style.color = centerEl._isPlayingAlbum ? "#fbbf24" : "#fde68a";
+              pName.style.fontWeight = centerEl._isPlayingAlbum ? "800" : "700";
+              if (pDots) pDots.innerHTML = renderStatusDotsHtml(centerEl._albReady || 0, centerEl._albTotal || 0);
+              if (pCd) {
+                pCd.style.display = centerEl._isPlayingAlbum ? "inline-block" : "none";
+                pCd.classList.toggle("paused", !centerEl._isAlbumSpinning);
+              }
               pBtn.style.display = "inline-flex";
             }
           }
