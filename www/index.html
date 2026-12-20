@@ -2657,7 +2657,7 @@
       height: 215px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(251,191,36,0.0) 0%, rgba(251,191,36,0.0) 34%, rgba(251,191,36,0.45) 56%, rgba(253,224,71,0.18) 74%, rgba(251,191,36,0.0) 100%);
-      animation: artBuddhaAura 5s ease-out forwards;
+      animation: artBuddhaAura 10s ease-out forwards;
       will-change: transform, opacity;
       pointer-events: none;
     }
@@ -2667,7 +2667,7 @@
       max-height: 76%;
       object-fit: contain;
       filter: contrast(1.12) brightness(1.06);
-      animation: artBuddhaGlide 5s ease-out forwards;
+      animation: artBuddhaGlide 10s ease-out forwards;
       will-change: transform, opacity;
       pointer-events: none;
     }
@@ -7360,7 +7360,7 @@
         ov.innerHTML = `<div class="art-buddha-aura"></div><img class="art-buddha-img" src="${BUDDHA_RAMPHUENG_DATA_URI}" alt="" />`;
         const stage = document.getElementById("mArticleStage");
         if (stage) stage.appendChild(ov); else return;
-        setTimeout(() => { if (ov && ov.parentNode) ov.remove(); }, 5150);
+        setTimeout(() => { if (ov && ov.parentNode) ov.remove(); }, 10200);
       } catch (e) {}
     }
 
