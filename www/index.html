@@ -6987,7 +6987,10 @@
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mAlbumsClose">ปิด</button>`;
       modalOverlay.classList.add("open");
-      document.getElementById("mAlbumsClose").addEventListener("click", closeModal);
+      document.getElementById("mAlbumsClose").addEventListener("click", () => {
+        if (mainSongsSnapshot) returnToMainSongs();
+        closeModal();
+      });
       const homeBtn = document.getElementById("mAlbumsHomeBtn");
       if (homeBtn) homeBtn.addEventListener("click", () => { returnToMainSongs(); closeModal(); });
       let activeWheelAlbum = null;
