@@ -3268,7 +3268,6 @@
 
     <div class="playlist-header">
       <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-        <button type="button" id="backToSongsBtn" style="display:none;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.75);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;">← กลับ</button>
         <span id="playlistTitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw;">เพลงของฉัน</span>
         <span class="storage-pill" id="storageStatus">พร้อมใช้งาน</span>
       </div>
@@ -3302,7 +3301,8 @@
       </div>
     </div>
 
-    <div class="player-card">
+    <div class="player-card" style="position:relative;">
+      <button type="button" id="backToSongsBtn" style="display:none;position:absolute;top:-15px;right:12px;z-index:6;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;background:#0d0e12;border:1.5px solid #ef4444;color:#f87171;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:none;white-space:nowrap;">← กลับ</button>
       <div class="player-top-row">
         <div class="disc" id="disc">
           <div class="disc-hole"></div>
