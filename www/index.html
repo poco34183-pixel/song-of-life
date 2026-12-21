@@ -950,6 +950,7 @@
       padding: 16px 2px;
       box-sizing: border-box;
       overscroll-behavior: contain;
+      scroll-snap-type: y proximity;
     }
 
     .albums-wheel-list::-webkit-scrollbar {
@@ -973,6 +974,7 @@
       transform-origin: center center;
       will-change: transform, opacity;
       backface-visibility: hidden;
+      scroll-snap-align: center;
     }
 
     .album-wheel-item.is-center {
@@ -6244,13 +6246,14 @@
       return `<span class="album-status-dots" title="ยังไม่ได้ดาวน์โหลดออฟไลน์"><span class="album-dot is-red"></span></span>`;
     }
 
-    function attachWheelEffect(listEl, loopCount) {
+    function attachWheelEffect(listEl, loopCount, onCenterChange) {
       if (!listEl) return;
       if (listEl._wheelCleanup) {
         listEl._wheelCleanup();
         listEl._wheelCleanup = null;
       }
       const useLoop = Boolean(loopCount && loopCount > 0 && listEl.children.length >= loopCount * 2);
+      let lastClosestIdx = -1;
       const updateWheel = () => {
         const items = listEl.children;
         if (!items.length) return;
@@ -6277,6 +6280,10 @@
         }
         for (let i = 0; i < items.length; i++) {
           items[i].classList.toggle("is-center", i === closestIdx);
+        }
+        if (typeof onCenterChange === "function" && closestIdx >= 0 && closestIdx !== lastClosestIdx) {
+          lastClosestIdx = closestIdx;
+          onCenterChange(items[closestIdx], closestIdx);
         }
       };
 
@@ -6308,6 +6315,13 @@
       };
 
       requestAnimationFrame(() => {
+        if (!useLoop && listEl.children.length > 0) {
+          const vh = listEl.clientHeight || 300;
+          const ih = listEl.children[0].offsetHeight || 48;
+          const pad = Math.max(16, Math.round(vh / 2 - ih / 2));
+          listEl.style.paddingTop = pad + "px";
+          listEl.style.paddingBottom = pad + "px";
+        }
         if (useLoop) {
           singleHeight = listEl.children[loopCount].offsetTop - listEl.children[0].offsetTop;
           if (singleHeight > 0) {
@@ -7036,11 +7050,35 @@
           listEl._wheelCleanup();
           listEl._wheelCleanup = null;
         }
-        const useLoop = albums.length >= 2;
-        const copies = useLoop ? 3 : 1;
-        for (let c = 0; c < copies; c++) {
-          albums.forEach((alb, idx) => listEl.appendChild(buildAlbumWheelItem(alb, idx + 1)));
-        }
+        albums.forEach((alb, idx) => listEl.appendChild(buildAlbumWheelItem(alb, idx + 1)));
+
+        const syncPickedBox = (centerEl) => {
+          if (!centerEl || !centerEl._albumObj) return;
+          activeWheelAlbum = centerEl._albumObj;
+          const pBtn = document.getElementById("mAlbumsPickedBtn");
+          const pNum = document.getElementById("mAlbumsPickedNum");
+          const pName = document.getElementById("mAlbumsPickedName");
+          const pDots = document.getElementById("mAlbumsPickedDots");
+          const pCd = document.getElementById("mAlbumsPickedCd");
+          if (pBtn && pNum && pName) {
+            pNum.textContent = String(centerEl._albumNum || "");
+            pName.textContent = centerEl._albumObj.name || "";
+            pName.style.color = centerEl._isPlayingAlbum ? "#fbbf24" : "#fde68a";
+            pName.style.fontWeight = centerEl._isPlayingAlbum ? "800" : "700";
+            if (pDots) pDots.innerHTML = renderStatusDotsHtml(centerEl._albReady || 0, centerEl._albTotal || 0);
+            if (pCd) {
+              pCd.style.display = centerEl._isPlayingAlbum ? "inline-block" : "none";
+              pCd.classList.toggle("paused", !centerEl._isAlbumSpinning);
+            }
+            pBtn.style.display = "inline-flex";
+          }
+        };
+
+        let userHasScrolled = false;
+        const activeIdx = activeDhammaAlbumName
+          ? albums.findIndex((a) => a.name === activeDhammaAlbumName)
+          : -1;
+        const initialTargetIdx = activeIdx >= 0 ? activeIdx : 0;
 
         const updateWheelEffect = () => {
           const items = listEl.children;
@@ -7067,69 +7105,51 @@
           for (let i = 0; i < items.length; i++) {
             items[i].classList.toggle("is-center", i === closestIdx);
           }
-          if (closestIdx >= 0 && items[closestIdx] && items[closestIdx]._albumObj) {
-            const centerEl = items[closestIdx];
-            activeWheelAlbum = centerEl._albumObj;
-            const pBtn = document.getElementById("mAlbumsPickedBtn");
-            const pNum = document.getElementById("mAlbumsPickedNum");
-            const pName = document.getElementById("mAlbumsPickedName");
-            const pDots = document.getElementById("mAlbumsPickedDots");
-            const pCd = document.getElementById("mAlbumsPickedCd");
-            if (pBtn && pNum && pName) {
-              pNum.textContent = String(centerEl._albumNum || "");
-              pName.textContent = centerEl._albumObj.name || "";
-              pName.style.color = centerEl._isPlayingAlbum ? "#fbbf24" : "#fde68a";
-              pName.style.fontWeight = centerEl._isPlayingAlbum ? "800" : "700";
-              if (pDots) pDots.innerHTML = renderStatusDotsHtml(centerEl._albReady || 0, centerEl._albTotal || 0);
-              if (pCd) {
-                pCd.style.display = centerEl._isPlayingAlbum ? "inline-block" : "none";
-                pCd.classList.toggle("paused", !centerEl._isAlbumSpinning);
-              }
-              pBtn.style.display = "inline-flex";
-            }
+          if (!userHasScrolled && activeIdx >= 0 && items[activeIdx]) {
+            syncPickedBox(items[activeIdx]);
+          } else if (closestIdx >= 0 && items[closestIdx]) {
+            syncPickedBox(items[closestIdx]);
           }
         };
 
-        let singleHeight = 0;
-        let isAdjusting = false;
+        let isProgrammaticScroll = false;
         let rafId = null;
 
-        const measureLoopHeight = () => {
-          if (!useLoop || listEl.children.length < albums.length * 2) return;
-          const first = listEl.children[0];
-          const secondCopyFirst = listEl.children[albums.length];
-          singleHeight = secondCopyFirst.offsetTop - first.offsetTop;
-        };
-
+        const onUserTouchOrWheel = () => { userHasScrolled = true; };
         const onWheelScroll = () => {
-          if (isAdjusting) return;
-          if (useLoop && singleHeight > 0) {
-            if (listEl.scrollTop < singleHeight * 0.45) {
-              isAdjusting = true;
-              listEl.scrollTop += singleHeight;
-              isAdjusting = false;
-            } else if (listEl.scrollTop > singleHeight * 1.55) {
-              isAdjusting = true;
-              listEl.scrollTop -= singleHeight;
-              isAdjusting = false;
-            }
-          }
+          if (!isProgrammaticScroll) userHasScrolled = true;
           if (rafId) cancelAnimationFrame(rafId);
           rafId = requestAnimationFrame(updateWheelEffect);
         };
 
+        listEl.addEventListener("touchstart", onUserTouchOrWheel, { passive: true });
+        listEl.addEventListener("wheel", onUserTouchOrWheel, { passive: true });
         listEl.addEventListener("scroll", onWheelScroll, { passive: true });
         listEl._wheelCleanup = () => {
+          listEl.removeEventListener("touchstart", onUserTouchOrWheel);
+          listEl.removeEventListener("wheel", onUserTouchOrWheel);
           listEl.removeEventListener("scroll", onWheelScroll);
           if (rafId) cancelAnimationFrame(rafId);
         };
 
+        // แสดงอัลบั้มที่กำลังเล่นในกรอบทองทันทีก่อนเฟรมแรก
+        if (listEl.children[initialTargetIdx]) {
+          syncPickedBox(listEl.children[initialTargetIdx]);
+        }
+
         requestAnimationFrame(() => {
-          measureLoopHeight();
-          if (useLoop && singleHeight > 0) {
-            isAdjusting = true;
-            listEl.scrollTop = singleHeight;
-            isAdjusting = false;
+          if (listEl.children.length > 0) {
+            const vh = listEl.clientHeight || 300;
+            const ih = listEl.children[0].offsetHeight || 48;
+            const pad = Math.max(16, Math.round(vh / 2 - ih / 2));
+            listEl.style.paddingTop = pad + "px";
+            listEl.style.paddingBottom = pad + "px";
+            const targetEl = listEl.children[initialTargetIdx];
+            if (targetEl) {
+              isProgrammaticScroll = true;
+              listEl.scrollTop = Math.max(0, targetEl.offsetTop + targetEl.offsetHeight / 2 - vh / 2);
+              isProgrammaticScroll = false;
+            }
           }
           updateWheelEffect();
         });
@@ -7835,19 +7855,36 @@
     async function openDhammaArticlesModal() {
       closeDrawer();
       const cached = loadArticlesCache();
-      modalTitle.textContent = "บทความธรรมะ";
+      modalTitle.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+        <span>บทความธรรมะ</span>
+        <span id="mArticlesStatus" style="font-size:12px;font-weight:600;color:#34d399;white-space:nowrap;">กำลังซิงก์...</span>
+      </div>`;
       modalBody.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;">
-          <span id="mArticlesStatus" style="font-size:12px;color:#34d399;flex:1;min-width:0;">กำลังซิงก์บทความ...</span>
-          <span class="refresh-btn-wrap" id="mArticlesRefreshWrap">
-            <button type="button" id="mArticlesRefreshBtn" class="refresh-btn">↻ รีเฟรช</button>
-          </span>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:flex-end;">
+            <span class="refresh-btn-wrap" id="mArticlesRefreshWrap">
+              <button type="button" id="mArticlesRefreshBtn" class="refresh-btn">↻ รีเฟรช</button>
+            </span>
+          </div>
+          <button type="button" id="mArticlesPickedBtn" style="display:none;width:calc(100% - 4px);margin:0 auto;align-items:center;gap:8px;padding:9px 13px;border-radius:11px;background:rgba(251,191,36,0.12);border:1.5px solid #fbbf24;color:#fde68a;font-family:inherit;cursor:pointer;text-align:left;box-shadow:none;transition:transform 0.12s ease;" title="แตะเพื่ออ่านบทความนี้">
+            <span id="mArticlesPickedNum" style="min-width:22px;font-size:14px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;"></span>
+            <span id="mArticlesPickedName" style="flex:1;min-width:0;font-size:14px;font-weight:700;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <span id="mArticlesPickedDots" class="album-status-dots"></span>
+            <span style="font-size:12.5px;font-weight:700;color:#fbbf24;flex-shrink:0;">อ่าน ›</span>
+          </button>
         </div>
-        <div class="albums-wheel-wrap" style="height:min(50vh,330px);"><div id="mArticlesList" class="albums-wheel-list"></div></div>
+        <div class="albums-wheel-wrap" style="height:min(48vh,320px);"><div id="mArticlesList" class="albums-wheel-list"></div></div>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mArticlesClose">ปิด</button>`;
       modalOverlay.classList.add("open");
       document.getElementById("mArticlesClose").addEventListener("click", closeModal);
+      let activeWheelArticle = null;
+      const pickedArtBtn = document.getElementById("mArticlesPickedBtn");
+      if (pickedArtBtn) {
+        pickedArtBtn.addEventListener("click", () => {
+          if (activeWheelArticle) openArticleReader(activeWheelArticle);
+        });
+      }
       const refBtn = document.getElementById("mArticlesRefreshBtn");
       const refWrap = document.getElementById("mArticlesRefreshWrap");
       const showRefreshPopup = (text, isErr) => {
@@ -7916,7 +7953,7 @@
         if (!listEl) return;
         const readyCount = currentList.filter((art) => isArticleCached(art.name)).length;
         if (statusEl && currentList.length > 0) {
-          statusEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${renderStatusDotsHtml(readyCount, currentList.length)}<span>พบ ${currentList.length} บทความ (เก็บในเครื่อง ${readyCount}/${currentList.length})</span></span>`;
+          statusEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;">${renderStatusDotsHtml(readyCount, currentList.length)}<span>พบ ${currentList.length} บทความ (${readyCount}/${currentList.length})</span></span>`;
           statusEl.style.color = readyCount === currentList.length ? "#34d399" : "#fbbf24";
         }
         listEl.innerHTML = "";
@@ -7924,18 +7961,38 @@
           const isReady = isArticleCached(art.name);
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.style.cssText = "width:100%;display:flex;align-items:center;gap:9px;padding:11px 13px;border-radius:11px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);color:#fde68a;text-align:left;cursor:pointer;font-family:inherit;";
+          btn.className = "album-wheel-item";
           btn.innerHTML = `
-            <span style="min-width:22px;font-size:12px;font-weight:700;color:#fbbf24;text-align:center;">${idx + 1}</span>
-            <span class="art-title" style="flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            <span class="track-status-dot${isReady ? " is-ready" : ""}" style="width:8px;height:8px;flex-shrink:0;" title="${isReady ? "พร้อมอ่านออฟไลน์" : "ยังไม่ได้โหลดเก็บไว้"}"></span>
-            <span style="font-size:11.5px;color:${isReady ? "#34d399" : "#fbbf24"};flex-shrink:0;">อ่าน ›</span>
+            <span style="min-width:22px;font-size:12.5px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;">${idx + 1}</span>
+            <span class="art-title" style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+            <span class="album-dot ${isReady ? "is-green" : "is-red"}" title="${isReady ? "พร้อมอ่านออฟไลน์" : "ยังไม่ได้โหลดเก็บไว้"}"></span>
+            <span style="font-size:12px;color:${isReady ? "#34d399" : "#fbbf24"};flex-shrink:0;">อ่าน ›</span>
           `;
-          btn.querySelector(".art-title").textContent = art.title || art.name.replace(/\.(txt|md)$/i, "");
+          const artTitleText = art.title || art.name.replace(/\.(txt|md)$/i, "");
+          btn._artObj = art;
+          btn._artNum = idx + 1;
+          btn._artTitle = artTitleText;
+          btn._artReady = isReady;
+          btn.querySelector(".art-title").textContent = artTitleText;
           btn.addEventListener("click", () => openArticleReader(art));
           listEl.appendChild(btn);
         });
-        attachWheelEffect(listEl, 0);
+        const syncPickedArticle = (el) => {
+          if (!el || !el._artObj) return;
+          activeWheelArticle = el._artObj;
+          const pBtn = document.getElementById("mArticlesPickedBtn");
+          const pNum = document.getElementById("mArticlesPickedNum");
+          const pName = document.getElementById("mArticlesPickedName");
+          const pDots = document.getElementById("mArticlesPickedDots");
+          if (pBtn && pNum && pName) {
+            pNum.textContent = String(el._artNum || "");
+            pName.textContent = el._artTitle || "";
+            if (pDots) pDots.innerHTML = `<span class="album-dot ${el._artReady ? "is-green" : "is-red"}"></span>`;
+            pBtn.style.display = "inline-flex";
+          }
+        };
+        if (listEl.children[0]) syncPickedArticle(listEl.children[0]);
+        attachWheelEffect(listEl, 0, (centerEl) => syncPickedArticle(centerEl));
         updateFooterAction();
       };
 
@@ -7963,9 +8020,34 @@
         isSyncing = true;
         if (refBtn && isManual) refBtn.disabled = true;
         try {
-          const res = await fetch(ARTICLES_API_URL + "?t=" + Date.now(), { cache: "no-store" });
           const statusEl = document.getElementById("mArticlesStatus");
           const listEl = document.getElementById("mArticlesList");
+          // ใช้ catalog.json ก่อนเพื่อไม่ให้ติดลิมิต GitHub 403
+          const cat = await fetchCatalog(true);
+          if (cat && Array.isArray(cat.articles)) {
+            const catList = cat.articles
+              .filter((name) => name && /\.(txt|md)$/i.test(name))
+              .sort((a, b) => a.localeCompare(b, "th", { numeric: true }))
+              .map((name) => ({
+                name,
+                title: name.replace(/\.(txt|md)$/i, ""),
+                url: ARTICLES_PAGES_BASE + encodeURIComponent(name),
+                fallbackUrl: ""
+              }));
+            if (catList.length === 0) {
+              if (statusEl) { statusEl.textContent = "ยังไม่มีบทความ"; statusEl.style.color = "#fbbf24"; }
+              if (listEl) listEl.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:13px;">ยังไม่มีไฟล์ .txt ใน www/articles/</div>`;
+              if (isManual) showRefreshPopup("✓ รีเฟรชแล้ว", false);
+              return;
+            }
+            saveArticlesCache(catList);
+            window.__latestArticleNames = catList.map((a) => a.name);
+            clearArticlesNewDot(window.__latestArticleNames);
+            renderList(catList);
+            if (isManual) showRefreshPopup("✓ รีเฟรชแล้ว", false);
+            return;
+          }
+          const res = await fetch(ARTICLES_API_URL + "?t=" + Date.now(), { cache: "no-store" });
           if (res.status === 404) {
             if (statusEl) { statusEl.textContent = "ยังไม่มีโฟลเดอร์บทความ"; statusEl.style.color = "#fbbf24"; }
             if (listEl) {
