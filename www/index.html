@@ -6853,6 +6853,15 @@
 
     window.addEventListener("popstate", () => {
       if (modalOverlay.classList.contains("open")) {
+        if (document.getElementById("mArticleBodyText")) {
+          if (typeof stopArticleSpeech === "function") stopArticleSpeech();
+          openDhammaArticlesModal();
+          return;
+        }
+        if (document.getElementById("mArticlesList")) {
+          closeModal();
+          return;
+        }
         if (document.getElementById("mDhammaList")) {
           openDhammaAlbumsModal();
           return;
@@ -7902,8 +7911,9 @@
         </button>
         <button type="button" class="modal-btn modal-btn-ok" id="mArtClose">ปิด</button>
       `;
+      try { history.pushState({ view: "dhammaArticleReader" }, ""); } catch (e) {}
       modalOverlay.classList.add("open");
-      document.getElementById("mArtClose").addEventListener("click", () => { stopArticleSpeech(); closeModal(); });
+      document.getElementById("mArtClose").addEventListener("click", () => { stopArticleSpeech(); openDhammaArticlesModal(); });
       document.getElementById("mArtBack").addEventListener("click", () => { stopArticleSpeech(); openDhammaArticlesModal(); });
       document.getElementById("mArtTtsBtn").addEventListener("click", () => {
         if (_artTtsActive) {
@@ -8043,6 +8053,11 @@
         <div class="albums-wheel-wrap" style="height:min(48vh,320px);"><div id="mArticlesList" class="albums-wheel-list"></div></div>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mArticlesClose">ปิด</button>`;
+      try {
+        if (!history.state || history.state.view !== "dhammaArticles") {
+          history.pushState({ view: "dhammaArticles" }, "");
+        }
+      } catch (e) {}
       modalOverlay.classList.add("open");
       document.getElementById("mArticlesClose").addEventListener("click", closeModal);
       let activeWheelArticle = null;
