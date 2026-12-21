@@ -112,27 +112,56 @@
       margin-bottom: 6px;
     }
 
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+    }
+
     .header h1 {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 6px;
       font-family: "Cinzel", Georgia, "Times New Roman", serif;
-      font-size: 15.5px;
-      font-weight: 500;
-      letter-spacing: 0.11em;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #e6c366;
+      color: #fbbf24;
       text-shadow: none;
-      line-height: 1.15;
+      line-height: 1.1;
       white-space: nowrap;
+      margin: 0;
     }
 
     .header-bodhi-icon {
-      width: 17px;
-      height: 19px;
+      width: 16px;
+      height: 18px;
       flex-shrink: 0;
       display: block;
+    }
+
+    .header-th-sub {
+      font-family: "Noto Serif Thai", "Noto Sans Thai", serif;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #ff2b2b;
+      text-shadow: none;
+      line-height: 1.15;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .header-kanok-line {
+      width: 184px;
+      height: 12px;
+      display: block;
+      margin-top: 1px;
+      overflow: visible;
     }
 
     .header p {
@@ -2735,7 +2764,7 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 10px rgba(248, 113, 113, 0.3);
     }
   </style>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Sriracha&family=Itim&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Noto+Serif+Thai:wght@500;600;700&family=Sriracha&family=Itim&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
   <!-- แถบเมนูด้านข้าง (ปัดจากซ้ายไปขวาเพื่อเปิด) -->
@@ -3209,8 +3238,17 @@
             <path d="M32 47C24 46 18 48 15 52" stroke="#e6c366" stroke-width="1.6" stroke-linecap="round"/>
             <path d="M32 47C40 46 46 48 49 52" stroke="#e6c366" stroke-width="1.6" stroke-linecap="round"/>
           </svg>
-          <span>Path of Buddha</span>
+          <span>PATH OF BUDDHA</span>
         </h1>
+        <div class="header-th-sub">เส้นทางแห่งพุทธะ</div>
+        <svg class="header-kanok-line" viewBox="0 0 220 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <line x1="24" y1="7" x2="196" y2="7" stroke="#fbbf24" stroke-width="1.25" stroke-linecap="round"/>
+          <path d="M24 7C19 7 16 3 12 2.5C9.5 2.2 7.5 4.2 8.5 6C9.3 7.4 11.2 7.5 11.8 6.4" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 7C17 7 13 10.2 8 11C5 11.5 2.8 9.8 3.5 7.5C4 5.9 5.8 5.2 6.8 6.2" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M196 7C201 7 204 3 208 2.5C210.5 2.2 212.5 4.2 211.5 6C210.7 7.4 208.8 7.5 208.2 6.4" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M196 7C203 7 207 10.2 212 11C215 11.5 217.2 9.8 216.5 7.5C216 5.9 214.2 5.2 213.2 6.2" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="110,4.2 113.5,7 110,9.8 106.5,7" fill="#fbbf24"/>
+        </svg>
       </div>
 
       <button type="button" class="menu-trigger" id="topTimerBtn" title="ตั้งเวลาปิดอัตโนมัติ" aria-label="ตั้งเวลาปิดอัตโนมัติ">
