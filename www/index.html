@@ -229,19 +229,29 @@
       transition: color 0.2s, background 0.2s;
     }
 
-    .mini-action-btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      color: #f8fafc;
+    @media (hover: hover) {
+      .mini-action-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+        color: #f8fafc;
+      }
+    }
+
+    .mini-action-btn:active {
+      transform: scale(0.94);
     }
 
     .mini-action-btn.active-fav {
-      color: #ef4444;
-      background: rgba(239, 68, 68, 0.18);
+      color: #ff2b2b;
+      background: rgba(255, 43, 43, 0.18);
+      border: 1px solid #ff2b2b;
+      box-shadow: none;
     }
 
     .mini-action-btn.active-bm {
       color: #fbbf24;
-      background: rgba(251, 191, 36, 0.15);
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid #fbbf24;
+      box-shadow: none;
     }
 
     .disc {
@@ -3582,6 +3592,7 @@
     // 2. สถานะของแอป
     let tracks = [];
     let currentIndex = -1;
+    let currentPlayingTrack = null;
     let isShuffle = false;
     let repeatMode = "off";
     let searchQuery = "";
@@ -4208,8 +4219,13 @@
       return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
     }
 
+    function getCurrentActiveTrack() {
+      if (currentIndex >= 0 && tracks[currentIndex]) return tracks[currentIndex];
+      return currentPlayingTrack;
+    }
+
     function updateNowPlayingBadges() {
-      const current = tracks[currentIndex];
+      const current = getCurrentActiveTrack();
       if (!current) {
         favNowBtn.classList.remove("active-fav");
         bookmarkNowBtn.classList.remove("active-bm");
@@ -4373,13 +4389,20 @@
     }
 
     favNowBtn.addEventListener("click", () => {
-      if (currentIndex < 0 || !tracks[currentIndex]) return;
-      toggleFavorite(tracks[currentIndex].id);
+      const track = getCurrentActiveTrack();
+      if (!track) {
+        showToast("กรุณาเลือกเพลงหรือธรรมะก่อนครับ", true);
+        return;
+      }
+      toggleFavorite(track.id);
     });
 
     bookmarkNowBtn.addEventListener("click", () => {
-      if (currentIndex < 0 || !tracks[currentIndex]) return;
-      const track = tracks[currentIndex];
+      const track = getCurrentActiveTrack();
+      if (!track) {
+        showToast("กรุณาเลือกเพลงหรือธรรมะก่อนครับ", true);
+        return;
+      }
       const existing = bookmarks.findIndex((b) => b.id === track.id);
       if (existing >= 0) {
         bookmarks.splice(existing, 1);
@@ -4789,6 +4812,7 @@
       currentIndex = index;
       triedFallbackForIndex = -1;
       const track = tracks[currentIndex];
+      currentPlayingTrack = track;
       songTitleEl.textContent = track.name;
       songStatusEl.textContent = "กำลังโหลดเสียง...";
       abPointA = null;
@@ -4896,6 +4920,7 @@
         audio.removeAttribute("src");
         audio.load();
         currentIndex = -1;
+        currentPlayingTrack = null;
         songTitleEl.textContent = "ยังไม่ได้เลือกเพลง";
         progressBar.value = 0;
         currentTimeEl.textContent = "0:00";
