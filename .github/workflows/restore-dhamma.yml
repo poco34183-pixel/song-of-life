@@ -1,0 +1,36 @@
+name: Restore Dhamma Folder
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/restore-dhamma.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore www/dhamma from commit f08f1c0
+        run: |
+          set -e
+          git checkout f08f1c0 -- www/dhamma
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add www/dhamma
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: restore www/dhamma from f08f1c0"
+            git push
+            echo "Restored www/dhamma successfully!"
+          else
+            echo "www/dhamma is already restored."
+          fi
