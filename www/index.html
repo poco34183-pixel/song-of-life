@@ -1805,22 +1805,23 @@
       bottom: 0;
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 2px 7px;
+      gap: 4px;
+      padding: 4px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(251, 191, 36, 0.42);
-      background: rgba(251, 191, 36, 0.12);
+      border: 1.5px solid #ff2b2b;
+      background: rgba(255, 43, 43, 0.1);
       color: #fbbf24;
-      font-size: 9.5px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
       line-height: 1.2;
       font-family: inherit;
       cursor: pointer;
+      box-shadow: none;
     }
 
     .np-minimize-btn:active {
       transform: scale(0.94);
-      background: rgba(251, 191, 36, 0.24);
+      background: rgba(255, 43, 43, 0.24);
     }
 
     .np-title {
@@ -2286,24 +2287,25 @@
     .mini-fullscreen-btn {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
-      padding: 1.5px 5px;
+      gap: 3.5px;
+      padding: 3px 9px;
       border-radius: 999px;
-      border: 1px solid rgba(251, 191, 36, 0.38);
-      background: rgba(251, 191, 36, 0.12);
+      border: 1.5px solid #ff2b2b;
+      background: rgba(255, 43, 43, 0.1);
       color: #fbbf24;
-      font-size: 7.5px;
-      font-weight: 600;
+      font-size: 10px;
+      font-weight: 700;
       line-height: 1.15;
       font-family: inherit;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
+      box-shadow: none;
     }
 
     .mini-fullscreen-btn:active {
       transform: scale(0.95);
-      background: rgba(251, 191, 36, 0.24);
+      background: rgba(255, 43, 43, 0.24);
     }
 
     .player-top-row .disc,
@@ -3009,7 +3011,7 @@
 
     <div class="np-info">
       <button type="button" class="np-minimize-btn" id="npMinimizeBtn" title="ย่อหน้าจอ" aria-label="ย่อหน้าจอ">
-        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
           <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
         </svg>
@@ -3378,7 +3380,7 @@
         </div>
 
         <button type="button" class="mini-fullscreen-btn" id="openFullPlayerBtn" title="เต็มจอ" aria-label="เต็มจอ" style="align-self: flex-start; margin-top: 2px;">
-          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
             <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
           </svg>
