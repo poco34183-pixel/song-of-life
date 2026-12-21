@@ -6669,6 +6669,65 @@
     const backToSongsBtn = document.getElementById("backToSongsBtn");
     let mainSongsSnapshot = null;
     let activeDhammaAlbumName = "";
+    let activeDhammaAlbumObj = null;
+    const LAST_DHAMMA_RESUME_KEY = "sol_last_dhamma_resume_v1";
+    let lastDhammaResumeSaveTs = 0;
+
+    function saveLastDhammaResume(force) {
+      if (!activeDhammaAlbumName || currentIndex < 0 || !tracks[currentIndex]) return;
+      const now = Date.now();
+      if (!force && now - lastDhammaResumeSaveTs < 2500) return;
+      const tr = tracks[currentIndex];
+      if (!tr || !tr.url) return;
+      const t = (audio && isFinite(audio.currentTime)) ? Math.floor(audio.currentTime) : 0;
+      const dur = (audio && isFinite(audio.duration)) ? audio.duration : 0;
+      const saveTime = (dur > 0 && t >= dur - 5) ? 0 : t;
+      lastDhammaResumeSaveTs = now;
+      try {
+        localStorage.setItem(LAST_DHAMMA_RESUME_KEY, JSON.stringify({
+          albumName: activeDhammaAlbumName,
+          trackUrl: tr.url,
+          trackName: tr.name || "",
+          time: saveTime,
+          updatedAt: now
+        }));
+      } catch (e) {}
+    }
+
+    function loadLastDhammaResume() {
+      try {
+        const raw = localStorage.getItem(LAST_DHAMMA_RESUME_KEY);
+        const obj = raw ? JSON.parse(raw) : null;
+        return (obj && obj.albumName && obj.trackUrl) ? obj : null;
+      } catch (e) { return null; }
+    }
+
+    function seekAndPlayAfterLoad(targetTime) {
+      if (!audio || !(targetTime > 1)) return;
+      const applySeek = () => {
+        try {
+          if (isFinite(audio.duration) && targetTime < audio.duration - 2) {
+            audio.currentTime = targetTime;
+          } else if (!isFinite(audio.duration)) {
+            audio.currentTime = targetTime;
+          }
+        } catch (e) {}
+      };
+      if (audio.readyState >= 1) {
+        applySeek();
+      } else {
+        audio.addEventListener("loadedmetadata", applySeek, { once: true });
+      }
+    }
+
+    if (audio) {
+      audio.addEventListener("timeupdate", () => saveLastDhammaResume(false));
+      audio.addEventListener("pause", () => saveLastDhammaResume(true));
+    }
+    window.addEventListener("pagehide", () => saveLastDhammaResume(true));
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) saveLastDhammaResume(true);
+    });
 
     function saveDhammaCache(albums) {
       try { localStorage.setItem(DHAMMA_CACHE_KEY, JSON.stringify(albums)); } catch (e) {}
@@ -6697,6 +6756,7 @@
         tracks = mainSongsSnapshot.slice();
         mainSongsSnapshot = null;
         activeDhammaAlbumName = "";
+        activeDhammaAlbumObj = null;
         currentIndex = -1;
       }
       if (typeof activeView !== "undefined") activeView = "mySongs";
@@ -6718,7 +6778,8 @@
     if (backToSongsBtn) {
       backToSongsBtn.addEventListener("click", () => {
         if (activeDhammaAlbumName && mainSongsSnapshot) {
-          openDhammaAlbumsModal();
+          const albObj = activeDhammaAlbumObj || { name: activeDhammaAlbumName, inlineFiles: tracks.slice() };
+          openDhammaAlbumTracks(albObj);
           return;
         }
         returnToMainSongs();
@@ -6726,18 +6787,40 @@
     }
 
     window.addEventListener("popstate", () => {
-      if (activeDhammaAlbumName && mainSongsSnapshot && !modalOverlay.classList.contains("open")) {
-        openDhammaAlbumsModal();
+      if (modalOverlay.classList.contains("open")) {
+        if (document.getElementById("mDhammaList")) {
+          openDhammaAlbumsModal();
+          return;
+        }
+        if (document.getElementById("mAlbumsList")) {
+          if (mainSongsSnapshot) returnToMainSongs();
+          closeModal();
+          return;
+        }
+        return;
+      }
+      if (activeDhammaAlbumName && mainSongsSnapshot) {
+        const albObj = activeDhammaAlbumObj || { name: activeDhammaAlbumName, inlineFiles: tracks.slice() };
+        openDhammaAlbumTracks(albObj);
       }
     });
 
-    function playDhammaAlbumTrack(albumName, albumTracks, startIdx) {
+    function playDhammaAlbumTrack(albumName, albumTracks, startIdx, overrideSeekSec) {
       if (!albumTracks || albumTracks.length === 0) return;
       if (!mainSongsSnapshot) {
         mainSongsSnapshot = tracks.slice();
       }
       activeDhammaAlbumName = albumName;
+      activeDhammaAlbumObj = { name: albumName, inlineFiles: albumTracks.slice() };
       tracks = albumTracks.slice();
+      const targetTr = tracks[startIdx];
+      let resumeSec = (typeof overrideSeekSec === "number") ? overrideSeekSec : 0;
+      if (!resumeSec && targetTr) {
+        const savedRes = loadLastDhammaResume();
+        if (savedRes && savedRes.albumName === albumName && savedRes.trackUrl === targetTr.url && savedRes.time > 1) {
+          resumeSec = savedRes.time;
+        }
+      }
       currentIndex = -1;
       if (backToSongsBtn) backToSongsBtn.style.display = "inline-flex";
       const pt = document.getElementById("playlistTitle");
@@ -6748,6 +6831,8 @@
       closeModal();
       renderPlaylist();
       loadAndPlay(startIdx);
+      if (resumeSec > 1) seekAndPlayAfterLoad(resumeSec);
+      setTimeout(() => saveLastDhammaResume(true), 200);
     }
 
     function getCachedDhammaAlbumTracks(albumName) {
@@ -6808,6 +6893,7 @@
         </div></div>
       `;
       modalActions.innerHTML = `<button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>`;
+      try { history.pushState({ view: "dhammaAlbumTracks", album: album.name }, ""); } catch (e) {}
       modalOverlay.classList.add("open");
       document.getElementById("mDhammaClose").addEventListener("click", openDhammaAlbumsModal);
       document.getElementById("mDhammaBack").addEventListener("click", openDhammaAlbumsModal);
@@ -6847,9 +6933,11 @@
           }
           listEl.innerHTML = "";
           const activeCurTrack = (currentIndex >= 0 && tracks[currentIndex]) ? tracks[currentIndex] : null;
+          const savedResume = loadLastDhammaResume();
+          const resumeUrl = (savedResume && savedResume.albumName === album.name) ? savedResume.trackUrl : "";
           albumTracks.forEach((tr, idx) => {
             const isSaved = savedSet.has(tr.url);
-            const isCurrentTr = Boolean(activeCurTrack && activeCurTrack.url === tr.url);
+            const isCurrentTr = Boolean((activeCurTrack && activeCurTrack.url === tr.url) || (!activeCurTrack && resumeUrl && resumeUrl === tr.url));
             const isSpinningTr = isCurrentTr && audio && !audio.paused;
             const row = document.createElement("div");
             row.style.cssText = isCurrentTr
@@ -6914,21 +7002,29 @@
 
           if (uncached.length > 0) {
             modalActions.innerHTML = `
-              <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
               <button type="button" class="modal-btn" id="mDhammaDlAll" style="background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.55);color:#34d399;font-weight:700;">↓ โหลดทั้งอัลบั้ม (${uncached.length})</button>
+              <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
             `;
             document.getElementById("mDhammaClose").addEventListener("click", openDhammaAlbumsModal);
             document.getElementById("mDhammaDlAll").addEventListener("click", () => startSelectiveOfflineDownload(uncached));
           } else {
             modalActions.innerHTML = `
-              <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
               <button type="button" class="modal-btn" disabled style="background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);color:#34d399;opacity:0.85;">✓ บันทึกครบแล้ว</button>
+              <button type="button" class="modal-btn modal-btn-cancel" id="mDhammaClose">ปิด</button>
             `;
             document.getElementById("mDhammaClose").addEventListener("click", openDhammaAlbumsModal);
           }
         };
 
         drawRows();
+        // หากปิดแอปแล้วกลับเข้ามาที่อัลบั้มที่เล่นค้างไว้ ให้เลื่อนไปที่ไฟล์นั้นและเล่นต่ออัตโนมัติ
+        const autoRes = loadLastDhammaResume();
+        if (autoRes && autoRes.albumName === album.name && !activeDhammaAlbumName && (!audio || audio.paused)) {
+          const rIdx = albumTracks.findIndex((tr) => tr && tr.url === autoRes.trackUrl);
+          if (rIdx >= 0) {
+            playDhammaAlbumTrack(album.name, albumTracks, rIdx, autoRes.time || 0);
+          }
+        }
       };
 
       const cachedTracks = (album.inlineFiles && album.inlineFiles.length > 0)
@@ -7022,7 +7118,8 @@
           dotsHtml = `<span class="album-dot is-red"></span>`;
           dotsTitle = "ยังไม่ได้ดาวน์โหลดออฟไลน์";
         }
-        const isPlayingAlbum = Boolean(activeDhammaAlbumName && activeDhammaAlbumName === alb.name);
+        const savedResForRow = loadLastDhammaResume();
+        const isPlayingAlbum = Boolean((activeDhammaAlbumName && activeDhammaAlbumName === alb.name) || (!activeDhammaAlbumName && savedResForRow && savedResForRow.albumName === alb.name));
         const isAlbumSpinning = isPlayingAlbum && audio && !audio.paused;
         btn.innerHTML = `
           <span class="album-num-badge" style="min-width:22px;font-size:12.5px;font-weight:700;color:#fbbf24;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;">${albumNum}</span>
@@ -7078,8 +7175,10 @@
         };
 
         let userHasScrolled = false;
-        const activeIdx = activeDhammaAlbumName
-          ? albums.findIndex((a) => a.name === activeDhammaAlbumName)
+        const savedAlbRes = loadLastDhammaResume();
+        const focusAlbName = activeDhammaAlbumName || (savedAlbRes ? savedAlbRes.albumName : "");
+        const activeIdx = focusAlbName
+          ? albums.findIndex((a) => a.name === focusAlbName)
           : -1;
         const initialTargetIdx = activeIdx >= 0 ? activeIdx : 0;
 
